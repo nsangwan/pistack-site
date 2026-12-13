@@ -47,6 +47,22 @@ export const PRODUCTS: readonly ProductEntry[] = [
       "5-pass integer-cent matching engine catches exact matches, normalized references, FX/date-window tolerances, split-payment subsets, and missing invoices with shareable vendor dispute packets.",
   },
   {
+    slug: "clearcbam",
+    name: "ClearCBAM",
+    rail: "finance",
+    railLabel: "EU Compliance & Finance",
+    status: "Live · Web + Supplier Portals + MCP",
+    primaryUrl: "https://cbam.preps.in",
+    actionLabel: "Open EU CBAM Verifier & XML Compiler",
+    checkoutUrl: "https://buy.polar.sh/polar_cl_0TLl45nKCyjbel3JcqTSnQq6nGcKSaMSOORO73leWmU",
+    mcpUrl: "https://cbam.preps.in/mcp",
+    pricingSummary: "Free 2/mo · ClearCBAM Pro $149/mo",
+    summary:
+      "Extracts non-EU factory mill certificates and customs CSVs (steel, aluminum, CN 7318 fasteners, cement, hydrogen) into verified EU CBAM Registry XML declarations and zero-login supplier portals (/supplier/:token).",
+    verifierDetail:
+      "22-rule deterministic CBAM verifier validates EU EORI syntax, Annex I 8-digit CN codes, tCO2e/t specific embedded emissions balance, and precursor estimation thresholds before XML emission.",
+  },
+  {
     slug: "agentready",
     name: "AgentReady",
     rail: "agents",
@@ -337,5 +353,14 @@ export const MCP_SERVERS = [
     discovery: "https://clearsync.preps.in/.well-known/mcp.json",
     purpose:
       "Compile drifted supplier CSV/spreadsheet headers into deterministic 5,000-row SKU-deduplicated upsert pipelines for Shopify productSet JSONL/CSV and monday.com boards.",
+  },
+  {
+    id: "clearcbam-mcp",
+    name: "ClearCBAM EU Carbon Border & CN-Code MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://cbam.preps.in/mcp",
+    discovery: "https://cbam.preps.in/.well-known/mcp.json",
+    purpose:
+      "Validate EU EORI & Annex I 8-digit CN commodity rules, verify specific embedded direct/indirect tCO2e emissions, and compile EU CBAM Registry XML drafts.",
   },
 ] as const;

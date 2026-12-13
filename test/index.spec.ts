@@ -39,6 +39,7 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       "https://agentready.preps.in/mcp",
       "https://clearintake.preps.in/mcp",
       "https://clearsync.preps.in/mcp",
+      "https://cbam.preps.in/mcp",
     ]);
   });
 
