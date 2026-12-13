@@ -1,3 +1,4 @@
+import { ATLASSIAN_HOST_SITES, type AtlassianSiteSpec } from "./atlassian-docs";
 import { MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 
 function esc(value: string): string {
@@ -901,9 +902,99 @@ function renderSitemapXml(origin: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
 }
 
+function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Response | null {
+  const hostOrigin = `https://${spec.host}`;
+  if (pathname === "/robots.txt") {
+    return textResponse(`User-agent: *\nAllow: /\nSitemap: ${hostOrigin}/sitemap.xml\n`);
+  }
+  if (pathname === "/sitemap.xml") {
+    const paths = ["/", "/security", "/support", "/privacy", "/terms", "/eula"];
+    const urls = paths
+      .map((p) => `  <url><loc>${esc(hostOrigin + p)}</loc><lastmod>2026-12-13</lastmod></url>`)
+      .join("\n");
+    return textResponse(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`,
+      "application/xml; charset=utf-8"
+    );
+  }
+  if (pathname === "/privacy") {
+    return htmlResponse(renderPrivacyPage(hostOrigin));
+  }
+  if (pathname === "/terms" || pathname === "/eula") {
+    return htmlResponse(renderTermsPage(hostOrigin));
+  }
+  if (pathname === "/security") {
+    return htmlResponse(renderSecurityPage(hostOrigin));
+  }
+  if (pathname === "/support") {
+    return htmlResponse(renderSupportPage(hostOrigin));
+  }
+  if (pathname !== "/" && pathname !== "/docs" && pathname !== "/pricing") {
+    return null;
+  }
+
+  const wfHtml = spec.workflows
+    .map(
+      (w) => `<div class="arch-step">
+      <h2>${esc(w.title)}</h2>
+      <p>${esc(w.detail)}</p>
+    </div>`
+    )
+    .join("");
+
+  const modulesHtml = spec.modules.map((m) => `<li>${esc(m)}</li>`).join("");
+  const scopesHtml = spec.scopes.map((s) => `<li><code>${esc(s)}</code></li>`).join("");
+
+  const mainHtml = `
+    <section class="hero">
+      <h1>${esc(spec.name)}</h1>
+      <p class="lead">${esc(spec.headline)} ${esc(spec.summary)}</p>
+      <div class="arch-strip">${wfHtml}</div>
+    </section>
+    <section class="block">
+      <h2>Included ${esc(spec.product)} Modules</h2>
+      <div class="prose" style="padding-block: 0.5rem 0;">
+        <ul>${modulesHtml}</ul>
+        <h2>Runs on Atlassian Zero-Egress Guarantee &amp; Forge Scopes</h2>
+        <p>${esc(spec.name)} executes 100% inside Atlassian Forge with zero external egress domains, zero third-party servers, and zero customer data leaving your Atlassian Cloud site. Declared Forge scopes:</p>
+        <ul>${scopesHtml}</ul>
+        <h2>Atlassian Marketplace Progressive Pricing</h2>
+        <p>Billed natively through Atlassian Marketplace (monthly or annual):</p>
+        <ul>
+          <li><strong>1 – 10 users:</strong> $0 / month (Free forever for small teams)</li>
+          <li><strong>11 – 100 users:</strong> $0.50 / user / month</li>
+          <li><strong>101 – 250 users:</strong> $0.35 / user / month</li>
+          <li><strong>251 – 1,000 users:</strong> $0.20 / user / month</li>
+          <li><strong>1,001 – 2,500 users:</strong> $0.08 / user / month</li>
+          <li><strong>2,501+ users:</strong> $0.02 / user / month</li>
+        </ul>
+        <p>Need assistance or an enterprise security questionnaire? Contact <a href="mailto:hello@preps.in">hello@preps.in</a> or review the <a href="https://pistack.preps.in">PiStack Workflow Suite</a>.</p>
+      </div>
+    </section>
+  `;
+
+  return htmlResponse(
+    renderLayout({
+      title: `${spec.name} — Runs on Atlassian Documentation & Pricing | PiStack`,
+      description: spec.summary,
+      canonicalPath: pathname === "/" ? "/" : pathname,
+      currentNav: "home",
+      origin: hostOrigin,
+      mainHtml,
+    })
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const atlassianSpec = ATLASSIAN_HOST_SITES[url.hostname];
+    if (atlassianSpec) {
+      const hostRes = renderAtlassianHostPage(atlassianSpec, url.pathname);
+      if (hostRes) {
+        return hostRes;
+      }
+    }
     const origin = env.SITE_ORIGIN || "https://pistack.preps.in";
     const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
 

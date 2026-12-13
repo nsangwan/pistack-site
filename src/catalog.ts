@@ -148,17 +148,59 @@ export const PRODUCTS: readonly ProductEntry[] = [
   },
   {
     slug: "clearmark-confluence",
-    name: "ClearMark, ClearTest, ClearBudget & ClearLabels",
+    name: "ClearMark for Confluence",
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
-    status: "4 Apps Built & Test-Verified",
-    primaryUrl: "https://pistack.preps.in/security",
-    actionLabel: "Inspect Zero-Egress Forge Architecture",
+    status: "Built & Tested · Zero-Egress",
+    primaryUrl: "https://clearmark.preps.in",
+    actionLabel: "Read Confluence Markdown Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
-      "Four zero-egress Forge workflow utilities covering Confluence Markdown round-tripping (ClearMark), Jira lightweight test checklists (ClearTest), issue cost rollups (ClearBudget), and bulk governance labels (ClearLabels).",
+      "Bulk Markdown & ZIP page-tree importer, bidirectional split-pane GFM <-> Confluence ADF editor, and native Markdown block macros for Confluence Cloud.",
     verifierDetail:
-      "Every app ships with zero external fetch domains, zero remotes, deterministic unit test suites, and Runs on Atlassian data-residency compliance.",
+      "Validates GFM tables, code fences, and relative links against Confluence ADF schemas in a dry-run tree preview with zero external egress.",
+  },
+  {
+    slug: "cleartest-jira",
+    name: "ClearTest for Jira",
+    rail: "atlassian",
+    railLabel: "Atlassian Forge (Runs on Atlassian)",
+    status: "Built & Tested · Zero-Egress",
+    primaryUrl: "https://cleartest.preps.in",
+    actionLabel: "Read Jira QA & CI Report Docs",
+    pricingSummary: "Free <=10u · $0.50-$0.02/u",
+    summary:
+      "Lightweight test cases, execution runs, JUnit/Playwright/Vitest CI XML/JSON report imports, and 1-click defect traceability inside Jira Cloud.",
+    verifierDetail:
+      "Deterministically parses CI failure assertions and deduplicates stack traces inside Forge before creating linked Jira bugs.",
+  },
+  {
+    slug: "clearbudget-jira",
+    name: "ClearBudget for Jira",
+    rail: "atlassian",
+    railLabel: "Atlassian Forge (Runs on Atlassian)",
+    status: "Built & Tested · Zero-Egress",
+    primaryUrl: "https://clearbudget.preps.in",
+    actionLabel: "Read Jira Budget & Burn Docs",
+    pricingSummary: "Free <=10u · $0.50-$0.02/u",
+    summary:
+      "Real-time project cost rollups, hourly role rate cards, fixed vendor expenses, and burn-rate forecasts computed directly off native Jira worklogs.",
+    verifierDetail:
+      "Executes integer-cent worklog × effective-rate rollups strictly inside Atlassian Forge so payroll rates never leave your Atlassian tenant.",
+  },
+  {
+    slug: "clearlabels-confluence",
+    name: "ClearLabels for Confluence",
+    rail: "atlassian",
+    railLabel: "Atlassian Forge (Runs on Atlassian)",
+    status: "Built & Tested · Zero-Egress",
+    primaryUrl: "https://clearlabels.preps.in",
+    actionLabel: "Read Confluence Label Hygiene Docs",
+    pricingSummary: "Free <=10u · $0.50-$0.02/u",
+    summary:
+      "Bulk label rename, merge, typo/duplicate detection, CQL dry-run previews, and reversible 1-click Undo history across Confluence spaces.",
+    verifierDetail:
+      "Shows every affected Confluence page in a CQL dry-run diff and snapshots pre-change label state in Forge storage for instant rollback.",
   },
   {
     slug: "apify-ats-jobs",

@@ -70,6 +70,27 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(json.count).toBeGreaterThanOrEqual(15);
   });
 
+  it("serves dedicated Atlassian Marketplace docs, EULA, and privacy sites across clearmark, cleartest, clearbudget, and clearlabels hosts", async () => {
+    for (const [host, expectedTitle] of [
+      ["clearmark.preps.in", "ClearMark for Confluence"],
+      ["cleartest.preps.in", "ClearTest for Jira"],
+      ["clearbudget.preps.in", "ClearBudget for Jira"],
+      ["clearlabels.preps.in", "ClearLabels for Confluence"],
+    ] as const) {
+      const home = await SELF.fetch(`https://${host}/`);
+      expect(home.status).toBe(200);
+      const html = await home.text();
+      expect(html).toContain(expectedTitle);
+      expect(html).toContain("Runs on Atlassian");
+      expect(html).toContain("$0.20 / user / month");
+
+      for (const sub of ["/privacy", "/eula", "/support", "/security", "/sitemap.xml"]) {
+        const r = await SELF.fetch(`https://${host}${sub}`);
+        expect(r.status).toBe(200);
+      }
+    }
+  });
+
   it("returns 404 HTML page for unknown routes", async () => {
     const res = await SELF.fetch("https://pistack.preps.in/non-existent-route");
     expect(res.status).toBe(404);
