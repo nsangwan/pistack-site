@@ -1,5 +1,6 @@
 import { ATLASSIAN_HOST_SITES, type AtlassianSiteSpec } from "./atlassian-docs";
 import { MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
+import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
 function esc(value: string): string {
   return value
@@ -16,7 +17,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "SAMEORIGIN",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://ops.preps.in; connect-src 'self' https://ops.preps.in; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
 };
 
 function htmlResponse(html: string, status = 200): Response {
@@ -497,16 +498,22 @@ function renderLayout(opts: {
         <a href="/terms">Terms of Service</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/sitemap.xml">Sitemap</a>
+        <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistack.preps.in">Flag broken link or doc issue — notifies PiStack engineering</button>
       </div>
     </div>
   </footer>
+  <script defer src="https://ops.preps.in/beacon.js" data-app="pistack-site"></script>
 </body>
 </html>`;
 }
 
 function renderProductCard(p: ProductEntry): string {
+  const tierPart = p.pricingSummary.split("·").pop()?.trim() || "Pro";
+  const ctaText = tierPart.toLowerCase().includes("pro")
+    ? `Subscribe (${tierPart})`
+    : `Subscribe Pro (${tierPart})`;
   const upgradeBtn = p.checkoutUrl
-    ? `<a class="btn-signal" href="${esc(p.checkoutUrl)}">Subscribe Pro (${esc(p.pricingSummary.split("·").pop()?.trim() || "Pro")})</a>`
+    ? `<a class="btn-signal" href="${esc(p.checkoutUrl)}">${esc(ctaText)}</a>`
     : `<span class="price-note">${esc(p.pricingSummary)}</span>`;
 
   return `<article class="product-item" id="product-${esc(p.slug)}">
@@ -532,6 +539,11 @@ function renderHomePage(origin: string): string {
       id: "finance",
       label: "EU E-Invoicing & AP Recon",
       filter: "finance",
+    },
+    {
+      id: "agents",
+      label: "AI Agent & MCP Readiness",
+      filter: "agents",
     },
     {
       id: "monday",
@@ -744,7 +756,7 @@ function renderMcpPage(origin: string): string {
     <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial agents directly to PiStack's deterministic verification and compilation engines over stateless Streamable HTTP.</p>
     <div class="panel-grid" style="margin-block: 1.5rem;">${cards}</div>
     <h2>Quick Client Configuration</h2>
-    <p>Add either Streamable HTTP endpoint to your MCP client configuration to validate EN 16931 European e-invoices or reconcile Accounts Payable supplier statements from any agent session:</p>
+    <p>Add any PiStack Streamable HTTP endpoint to your MCP client configuration to validate EN 16931 European e-invoices, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
     <pre class="code-block">{
   "mcpServers": {
     "clearinvoice-eu": {
@@ -754,6 +766,18 @@ function renderMcpPage(origin: string): string {
     "clearrecon": {
       "type": "http",
       "url": "https://clearrecon.preps.in/mcp"
+    },
+    "agentready": {
+      "type": "http",
+      "url": "https://agentready.preps.in/mcp"
+    },
+    "clearintake": {
+      "type": "http",
+      "url": "https://clearintake.preps.in/mcp"
+    },
+    "clearsync": {
+      "type": "http",
+      "url": "https://clearsync.preps.in/mcp"
     }
   }
 }</pre>
@@ -807,7 +831,7 @@ function renderSupportPage(origin: string): string {
     </ul>
     <h2>Self-Serve Subscription Management</h2>
     <ul>
-      <li><strong>ClearInvoice EU, ClearRecon, ClearIntake &amp; ClearSync Web Pro:</strong> Managed via Polar.sh Merchant-of-Record Customer Portal (instant self-serve invoice download, tax ID updates, and 1-click cancellation).</li>
+      <li><strong>ClearInvoice EU, ClearRecon, AgentReady, ClearIntake &amp; ClearSync Web Pro:</strong> Managed via Polar.sh Merchant-of-Record Customer Portal (instant self-serve invoice download, tax ID updates, and 1-click cancellation).</li>
       <li><strong>Atlassian &amp; monday.com Apps:</strong> Managed directly inside your Atlassian Administration or monday.com Workspace Billing settings.</li>
     </ul>
   </div>`;
@@ -986,95 +1010,114 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    const atlassianSpec = ATLASSIAN_HOST_SITES[url.hostname];
-    if (atlassianSpec) {
-      const hostRes = renderAtlassianHostPage(atlassianSpec, url.pathname);
-      if (hostRes) {
-        return hostRes;
+    try {
+      const atlassianSpec = ATLASSIAN_HOST_SITES[url.hostname];
+      if (atlassianSpec) {
+        const hostRes = renderAtlassianHostPage(atlassianSpec, url.pathname);
+        if (hostRes) {
+          return hostRes;
+        }
       }
-    }
-    const origin = env.SITE_ORIGIN || "https://pistack.preps.in";
-    const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
+      const origin = env.SITE_ORIGIN || "https://pistack.preps.in";
+      const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
-        },
-      });
-    }
-
-    if (url.pathname === "/" || url.pathname === "/index.html") {
-      return htmlResponse(renderHomePage(origin));
-    }
-    if (url.pathname === "/mcp") {
-      return htmlResponse(renderMcpPage(origin));
-    }
-    if (url.pathname === "/.well-known/mcp.json" || url.pathname === "/mcp.json") {
-      return jsonResponse({
-        publisher: {
-          name: "PiStack",
-          url: origin,
-          support_email: env.SUPPORT_EMAIL || "hello@preps.in",
-          logo: `${origin}/logo.png`,
-        },
-        servers: MCP_SERVERS,
-      });
-    }
-    if (url.pathname === "/security") {
-      return htmlResponse(renderSecurityPage(origin));
-    }
-    if (url.pathname === "/support") {
-      return htmlResponse(renderSupportPage(origin));
-    }
-    if (url.pathname === "/privacy") {
-      return htmlResponse(renderPrivacyPage(origin));
-    }
-    if (url.pathname === "/terms") {
-      return htmlResponse(renderTermsPage(origin));
-    }
-    if (url.pathname === "/llms.txt") {
-      return textResponse(renderLlmsTxt(origin));
-    }
-    if (url.pathname === "/robots.txt") {
-      return textResponse(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-    }
-    if (url.pathname === "/sitemap.xml") {
-      return textResponse(renderSitemapXml(origin), "application/xml; charset=utf-8");
-    }
-    if (url.pathname === `/${indexNowKey}.txt`) {
-      return textResponse(indexNowKey);
-    }
-    if (url.pathname === "/api/catalog") {
-      return jsonResponse({ count: PRODUCTS.length, products: PRODUCTS, mcp_servers: MCP_SERVERS });
-    }
-    if (url.pathname === "/health") {
-      return jsonResponse({ ok: true, service: "pistack-site", products: PRODUCTS.length });
-    }
-
-    // Delegate static assets (/logo.png, /favicon.png) if ASSETS binding is present
-    if (env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.status !== 404) {
-        return assetRes;
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
+          },
+        });
       }
-    }
 
-    return htmlResponse(
-      renderLayout({
-        title: "Page Not Found — PiStack",
-        description: "The requested page does not exist on pistack.preps.in.",
-        canonicalPath: url.pathname,
-        currentNav: "home",
-        origin,
-        mainHtml: `<div class="prose"><h1>Page not found</h1><p>Return to the <a href="/">PiStack Workflow Suite catalog</a> or inspect our <a href="/mcp">MCP servers</a>.</p></div>`,
-      }),
-      404
-    );
+      if (url.pathname === "/" || url.pathname === "/index.html") {
+        return htmlResponse(renderHomePage(origin));
+      }
+      if (url.pathname === "/mcp") {
+        return htmlResponse(renderMcpPage(origin));
+      }
+      if (url.pathname === "/.well-known/mcp.json" || url.pathname === "/mcp.json") {
+        return jsonResponse({
+          publisher: {
+            name: "PiStack",
+            url: origin,
+            support_email: env.SUPPORT_EMAIL || "hello@preps.in",
+            logo: `${origin}/logo.png`,
+          },
+          servers: MCP_SERVERS,
+        });
+      }
+      if (url.pathname === "/security") {
+        return htmlResponse(renderSecurityPage(origin));
+      }
+      if (url.pathname === "/support") {
+        return htmlResponse(renderSupportPage(origin));
+      }
+      if (url.pathname === "/privacy") {
+        return htmlResponse(renderPrivacyPage(origin));
+      }
+      if (url.pathname === "/terms") {
+        return htmlResponse(renderTermsPage(origin));
+      }
+      if (url.pathname === "/llms.txt") {
+        return textResponse(renderLlmsTxt(origin));
+      }
+      if (url.pathname === "/robots.txt") {
+        return textResponse(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+      }
+      if (url.pathname === "/sitemap.xml") {
+        return textResponse(renderSitemapXml(origin), "application/xml; charset=utf-8");
+      }
+      if (url.pathname === `/${indexNowKey}.txt`) {
+        return textResponse(indexNowKey);
+      }
+      if (url.pathname === "/api/catalog") {
+        return jsonResponse({ count: PRODUCTS.length, products: PRODUCTS, mcp_servers: MCP_SERVERS });
+      }
+      if (url.pathname === "/health") {
+        return jsonResponse({ ok: true, service: "pistack-site", products: PRODUCTS.length });
+      }
+
+      // Delegate static assets (/logo.png, /favicon.png) if ASSETS binding is present
+      if (env.ASSETS) {
+        const assetRes = await env.ASSETS.fetch(request);
+        if (assetRes.status !== 404) {
+          return assetRes;
+        }
+      }
+
+      return htmlResponse(
+        renderLayout({
+          title: "Page Not Found — PiStack",
+          description: "The requested page does not exist on pistack.preps.in.",
+          canonicalPath: url.pathname,
+          currentNav: "home",
+          origin,
+          mainHtml: `<div class="prose"><h1>Page not found</h1><p>Return to the <a href="/">PiStack Workflow Suite catalog</a> or inspect our <a href="/mcp">MCP servers</a>.</p></div>`,
+        }),
+        404
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      emitOps(ctx, request, {
+        app: OPS_APP,
+        kind: "error",
+        route: url.pathname,
+        errorName: err instanceof Error ? err.name : "Error",
+        message: sanitizeOpsMessage(msg || "Unexpected site error"),
+        stack: err instanceof Error ? err.stack : undefined,
+      });
+      if ((request.headers.get("accept") || "").includes("application/json") || url.pathname.startsWith("/api/")) {
+        return jsonResponse({ ok: false, error: "INTERNAL_SERVER_ERROR", message: "Unexpected error rendering request." }, 500);
+      }
+      return htmlResponse(
+        `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Temporary Server Error — PiStack</title></head><body><main style="font-family:sans-serif;max-width:42rem;margin:3rem auto;padding:0 1rem;"><h1>Temporary server error</h1><p>PiStack operations telemetry recorded this fault automatically. Please retry or return to <a href="/">pistack.preps.in</a>.</p></main></body></html>`,
+        500
+      );
+    }
   },
 } satisfies ExportedHandler<Env>;

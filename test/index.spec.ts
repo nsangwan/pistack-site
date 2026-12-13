@@ -1,5 +1,6 @@
-import { SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { describe, expect, it, vi } from "vitest";
+import worker from "../src/index";
 
 describe("pistack.preps.in Worker Suite Hub", () => {
   it("renders homepage with accessible rail filter tabs, responsive matrix, and Organization JSON-LD", async () => {
@@ -7,14 +8,22 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://ops.preps.in");
+    expect(csp).toContain("connect-src 'self' https://ops.preps.in");
     const html = await res.text();
     expect(html).toContain("AI-compiled business workflow plumbing");
     expect(html).toContain('role="tablist"');
     expect(html).toContain('hidden="until-found"');
     expect(html).toContain("ClearInvoice EU");
     expect(html).toContain("ClearRecon");
+    expect(html).toContain("AgentReady");
+    expect(html).toContain("AgentReady Pro $99/mo");
+    expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
+    expect(html).toContain('src="https://ops.preps.in/beacon.js" data-app="pistack-site"');
+    expect(html).toContain("data-ops-report");
     expect(html).toContain("application/ld+json");
   });
 
@@ -27,6 +36,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearinvoice.preps.in/mcp",
       "https://clearrecon.preps.in/mcp",
+      "https://agentready.preps.in/mcp",
+      "https://clearintake.preps.in/mcp",
+      "https://clearsync.preps.in/mcp",
     ]);
   });
 
@@ -95,5 +107,57 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     const res = await SELF.fetch("https://pistack.preps.in/non-existent-route");
     expect(res.status).toBe(404);
     expect(await res.text()).toContain("Page not found");
+  });
+
+  it("catches unhandled worker exceptions, reports error telemetry to ops.preps.in, and returns clean 500", async () => {
+    const captured: any[] = [];
+    const sentryEnvelopes: string[] = [];
+    const origFetch = globalThis.fetch;
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (urlStr === "https://ops.preps.in/v1/ingest") {
+        captured.push(JSON.parse(String(init?.body ?? "{}")));
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (urlStr.includes("o4511750465650688.ingest.de.sentry.io/api/")) {
+        sentryEnvelopes.push(String(init?.body ?? ""));
+        return new Response(JSON.stringify({ id: "00000000000000000000000000000000" }), { status: 200 });
+      }
+      return origFetch(input as any, init);
+    });
+
+    try {
+      const ctx = createExecutionContext();
+      const brokenEnv = {
+        ASSETS: {
+          fetch: async () => {
+            throw new Error("Simulated ASSETS binding failure");
+          },
+        },
+      } as unknown as Env;
+      const res = await worker.fetch(
+        new Request("https://pistack.preps.in/broken-asset.png", {
+          headers: { "x-ops-telemetry-test": "1", accept: "application/json" },
+        }),
+        brokenEnv,
+        ctx
+      );
+      expect(res.status).toBe(500);
+      await waitOnExecutionContext(ctx);
+      expect(captured).toContainEqual(
+        expect.objectContaining({
+          app: "pistack-site",
+          kind: "error",
+          route: "/broken-asset.png",
+        })
+      );
+      expect(sentryEnvelopes).toHaveLength(1);
+      const sentryPayload = JSON.parse(sentryEnvelopes[0].split("\n")[2]);
+      expect(sentryPayload.level).toBe("error");
+      expect(sentryPayload.tags.app).toBe("pistack-site");
+      expect(sentryPayload.exception.values[0].value).toContain("Simulated ASSETS binding failure");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

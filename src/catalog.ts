@@ -1,7 +1,7 @@
 export interface ProductEntry {
   readonly slug: string;
   readonly name: string;
-  readonly rail: "finance" | "monday" | "atlassian" | "apify";
+  readonly rail: "finance" | "agents" | "monday" | "atlassian" | "apify";
   readonly railLabel: string;
   readonly status: string;
   readonly primaryUrl: string;
@@ -47,6 +47,22 @@ export const PRODUCTS: readonly ProductEntry[] = [
       "5-pass integer-cent matching engine catches exact matches, normalized references, FX/date-window tolerances, split-payment subsets, and missing invoices with shareable vendor dispute packets.",
   },
   {
+    slug: "agentready",
+    name: "AgentReady",
+    rail: "agents",
+    railLabel: "AI Agent & MCP Readiness",
+    status: "Live · Web + MCP API",
+    primaryUrl: "https://agentready.preps.in",
+    actionLabel: "Run Live Domain Agent-Readiness Audit",
+    checkoutUrl: "https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps",
+    mcpUrl: "https://agentready.preps.in/mcp",
+    pricingSummary: "Free Scan · AgentReady Pro $99/mo",
+    summary:
+      "Audits B2B websites, documentation portals, and APIs for AI-agent discoverability and compiles ready-to-deploy llms.txt, /.well-known/mcp.json, JSON-LD, and AI robots.txt bundles.",
+    verifierDetail:
+      "Deterministic protocol & schema verifier validates robots.txt AI-crawler directives, llms.txt link structure, JSON-LD graph integrity, OpenAPI/MCP tool schemas, and Streamable HTTP JSON-RPC 2.0 discovery.",
+  },
+  {
     slug: "clearapprove-monday",
     name: "ClearApprove for monday.com",
     rail: "monday",
@@ -65,10 +81,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
     name: "ClearIntake",
     rail: "monday",
     railLabel: "monday.com & Shopify",
-    status: "Live · Web + monday.com",
+    status: "Live · Web + monday.com + MCP",
     primaryUrl: "https://clearintake.preps.in",
     actionLabel: "Open Client Document Verification Studio",
     checkoutUrl: "https://buy.polar.sh/polar_cl_mJ5YtqOeCwqaTJnhyWhUU8ytjw4eSZmUc1Yil2IARYc",
+    mcpUrl: "https://clearintake.preps.in/mcp",
     pricingSummary: "Free 5 portals · Pro $49/mo",
     summary:
       "Generates HMAC-signed, zero-login client upload portals (/p/:token) that validate tax, identity, and banking documents at the exact moment an external client drops a file.",
@@ -94,10 +111,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
     name: "ClearSync",
     rail: "monday",
     railLabel: "monday.com & Shopify",
-    status: "Live · Web + Shopify + monday",
+    status: "Live · Web + Shopify + monday + MCP",
     primaryUrl: "https://clearsync.preps.in",
     actionLabel: "Open 5,000-Row Catalog & Board Normalizer",
     checkoutUrl: "https://buy.polar.sh/polar_cl_2PccnLS0X1AW8d6YNxXfngaRg2EQoUz1FCln132JtFh",
+    mcpUrl: "https://clearsync.preps.in/mcp",
     pricingSummary: "Free 250 rows · Pro $39/mo",
     summary:
       "Compiles drifted supplier CSV/spreadsheet headers from 25 sample rows into reusable SKU-deduplicated upsert pipelines for Shopify productSet JSONL/CSV and monday.com boards.",
@@ -292,5 +310,32 @@ export const MCP_SERVERS = [
     discovery: "https://clearrecon.preps.in/.well-known/mcp.json",
     purpose:
       "Run 5-pass integer-cent supplier statement vs. AP ledger reconciliation (Tally, Xero, QuickBooks, CSV) and generate structured discrepancy summaries directly from Claude, Cursor, or financial agents.",
+  },
+  {
+    id: "agentready-mcp",
+    name: "AgentReady Domain & MCP Readiness Server",
+    transport: "streamable-http",
+    endpoint: "https://agentready.preps.in/mcp",
+    discovery: "https://agentready.preps.in/.well-known/mcp.json",
+    purpose:
+      "Audit any B2B domain for AI-agent discoverability (llms.txt, /.well-known/mcp.json, JSON-LD, robots.txt AI crawler rules) and compile verified agent-readiness artifacts.",
+  },
+  {
+    id: "clearintake-mcp",
+    name: "ClearIntake Document Checksum Verifier MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://clearintake.preps.in/mcp",
+    discovery: "https://clearintake.preps.in/.well-known/mcp.json",
+    purpose:
+      "Deterministically validate Indian Mod-36 GSTIN, PAN structure, US EIN, EU VAT prefixes, ISO 13616 Mod-97 IBANs, and contiguous multi-month bank statement date ranges.",
+  },
+  {
+    id: "clearsync-mcp",
+    name: "ClearSync Catalog & Board Normalizer MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://clearsync.preps.in/mcp",
+    discovery: "https://clearsync.preps.in/.well-known/mcp.json",
+    purpose:
+      "Compile drifted supplier CSV/spreadsheet headers into deterministic 5,000-row SKU-deduplicated upsert pipelines for Shopify productSet JSONL/CSV and monday.com boards.",
   },
 ] as const;
