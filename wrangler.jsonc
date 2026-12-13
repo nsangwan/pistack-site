@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pistack-site",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "SITE_ORIGIN": "https://pistack.preps.in",
+    "SUPPORT_EMAIL": "hello@preps.in",
+    "INDEXNOW_KEY": "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c"
+  }
+}

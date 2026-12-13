@@ -1,0 +1,989 @@
+import { MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
+
+function esc(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  "Content-Security-Policy":
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+};
+
+function htmlResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Cache-Control": "public, max-age=300",
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+
+function textResponse(body: string, contentType = "text/plain; charset=utf-8", status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=300",
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+
+function renderLayout(opts: {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  currentNav: "home" | "mcp" | "security" | "support" | "legal";
+  origin: string;
+  jsonLd?: unknown;
+  mainHtml: string;
+}): string {
+  const canonical = `${opts.origin}${opts.canonicalPath}`;
+  const navItems: Array<{ key: typeof opts.currentNav; href: string; label: string }> = [
+    { key: "home", href: "/", label: "Workflow Suite" },
+    { key: "mcp", href: "/mcp", label: "MCP Servers" },
+    { key: "security", href: "/security", label: "Security & Verifiers" },
+    { key: "support", href: "/support", label: "Support & SLA" },
+  ];
+
+  const navHtml = navItems
+    .map((item) => {
+      const current = item.key === opts.currentNav ? ' aria-current="page"' : "";
+      return `<li><a href="${item.href}"${current}>${esc(item.label)}</a></li>`;
+    })
+    .join("");
+
+  const jsonLdScript = opts.jsonLd
+    ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(opts.title)}</title>
+  <meta name="description" content="${esc(opts.description)}">
+  <link rel="canonical" href="${esc(canonical)}">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PiStack">
+  <meta property="og:title" content="${esc(opts.title)}">
+  <meta property="og:description" content="${esc(opts.description)}">
+  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${esc(opts.origin)}/logo.png">
+  ${jsonLdScript}
+  <style>
+    :root {
+      --paper: #FAF9F5;
+      --surface: #FFFFFF;
+      --surface-subtle: #F2F0E8;
+      --ink: #111318;
+      --ink-secondary: #3B4252;
+      --ink-muted: #555E70;
+      --line: #D8D5C8;
+      --line-strong: #111318;
+      --signal: #FFD400;
+      --signal-deep: #B88700;
+      --ok-bg: #E7F6EC;
+      --ok-ink: #0F5323;
+      --accent-ink: #173F8A;
+      color-scheme: light;
+      scrollbar-color: #8A8677 #F2F0E8;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    ::selection { background: var(--signal); color: var(--ink); }
+    html {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      caret-color: var(--ink);
+    }
+    body { margin: 0; font-variant-numeric: tabular-nums; }
+    a {
+      color: var(--ink);
+      text-underline-offset: 0.22em;
+      text-decoration-thickness: 1.5px;
+    }
+    a:hover { color: var(--accent-ink); }
+    :focus-visible {
+      outline: 2.5px solid var(--ink);
+      outline-offset: 3px;
+    }
+    code, pre {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+    }
+    .shell {
+      max-inline-size: 74rem;
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2.25rem);
+    }
+    .site-header {
+      border-block-end: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.95rem;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-link img {
+      inline-size: 2.1rem;
+      block-size: 2.1rem;
+      border-radius: 6px;
+      border: 1px solid var(--ink);
+    }
+    .site-nav ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0;
+      padding: 0;
+    }
+    .site-nav a {
+      position: relative;
+      display: inline-block;
+      padding: 0.45rem 0.75rem;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--ink-secondary);
+    }
+    .site-nav a:hover { color: var(--ink); }
+    .site-nav a[aria-current="page"] {
+      color: var(--ink);
+    }
+    .site-nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0.5rem 0;
+      border-block-end: 3px solid var(--ink);
+    }
+    .hero {
+      padding-block: clamp(2.5rem, 5vw, 4.25rem) clamp(2rem, 4vw, 3rem);
+      border-block-end: 1px solid var(--line);
+    }
+    h1 {
+      font-size: clamp(2rem, 4.2vw, 3.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 1.1rem;
+      text-wrap: balance;
+      max-inline-size: 24ch;
+    }
+    .lead {
+      font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+      color: var(--ink-secondary);
+      max-inline-size: 68ch;
+      margin: 0 0 1.75rem;
+    }
+    .arch-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: 1rem;
+      margin-block-start: 1.75rem;
+    }
+    .arch-step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+    }
+    .arch-step h2 {
+      font-size: 1.02rem;
+      margin: 0 0 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .arch-step p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--ink-secondary);
+      max-inline-size: 62ch;
+    }
+    section.block {
+      padding-block: 2.75rem 2.25rem;
+      border-block-end: 1px solid var(--line);
+    }
+    section.block > h2 {
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 0.55rem;
+      text-wrap: balance;
+    }
+    .section-intro {
+      color: var(--ink-secondary);
+      max-inline-size: 70ch;
+      margin: 0 0 1.5rem;
+    }
+    .tablist-scroller {
+      display: flex;
+      overflow-x: auto;
+      gap: 0.25rem;
+      border-block-end: 1px solid var(--line);
+      margin-block-end: 1.5rem;
+    }
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 0.7rem 1rem;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    [role="tab"]:hover { color: var(--ink); }
+    [role="tab"][aria-selected="true"] {
+      color: var(--ink);
+    }
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--ink);
+    }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+      gap: 1.1rem;
+    }
+    .product-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .product-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .product-item h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.015em;
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+    .product-summary {
+      margin: 0.55rem 0;
+      font-size: 0.94rem;
+      color: var(--ink-secondary);
+    }
+    .verifier-box {
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+      font-size: 0.86rem;
+      color: var(--ink);
+    }
+    .product-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding-block-start: 0.5rem;
+      border-block-start: 1px solid var(--line);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--ink);
+      color: var(--surface);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.52rem 0.9rem;
+      border-radius: 8px;
+    }
+    .btn-primary:hover {
+      background: #272C38;
+      color: var(--surface);
+    }
+    .btn-signal {
+      display: inline-flex;
+      align-items: center;
+      background: var(--signal);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.46rem 0.8rem;
+      border-radius: 8px;
+    }
+    .btn-signal:hover {
+      background: #F2C700;
+      color: var(--ink);
+    }
+    .price-note {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    table.matrix {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+    table.matrix caption {
+      text-align: start;
+      padding: 0.9rem 1.1rem;
+      font-weight: 700;
+      border-block-end: 1px solid var(--line);
+      background: var(--surface-subtle);
+    }
+    table.matrix thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: var(--surface-subtle);
+    }
+    table.matrix th, table.matrix td {
+      text-align: start;
+      padding: 0.75rem 1rem;
+      border-block-end: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.matrix tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      background: var(--surface);
+      font-weight: 700;
+    }
+    @container (width < 640px) {
+      table.matrix, table.matrix thead, table.matrix tbody, table.matrix tr, table.matrix th, table.matrix td {
+        display: block;
+      }
+      table.matrix thead { display: none; }
+      table.matrix tr { border-block-end: 2px solid var(--line); }
+      table.matrix tbody th {
+        position: static;
+        background: var(--surface-subtle);
+      }
+      table.matrix {
+        --label-2: "Platform Rail";
+        --label-3: "Deterministic Verifier";
+        --label-4: "Pricing";
+      }
+      table.matrix td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 700; }
+      table.matrix td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; }
+      table.matrix td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; }
+    }
+    .prose {
+      max-inline-size: 70ch;
+      padding-block: 2.5rem;
+    }
+    .prose h1 { max-inline-size: 28ch; }
+    .prose h2 { margin-block: 2rem 0.6rem; font-size: 1.35rem; }
+    .prose p, .prose li { color: var(--ink-secondary); }
+    pre.code-block {
+      background: #14171F;
+      color: #F8FAFC;
+      padding: 1.1rem 1.25rem;
+      border-radius: 10px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    footer.site-footer {
+      padding-block: 2.25rem 3rem;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand-link" href="/">
+        <img src="/logo.png" alt="PiStack logo" width="34" height="34">
+        <span>PiStack</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>${navHtml}</ul>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    ${opts.mainHtml}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div>PiStack Software · Verified B2B Workflow Plumbing · Contact <a href="mailto:hello@preps.in">hello@preps.in</a></div>
+      <div class="footer-links">
+        <a href="/mcp">MCP Registry</a>
+        <a href="/security">Security &amp; Verifiers</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>`;
+}
+
+function renderProductCard(p: ProductEntry): string {
+  const upgradeBtn = p.checkoutUrl
+    ? `<a class="btn-signal" href="${esc(p.checkoutUrl)}">Subscribe Pro (${esc(p.pricingSummary.split("·").pop()?.trim() || "Pro")})</a>`
+    : `<span class="price-note">${esc(p.pricingSummary)}</span>`;
+
+  return `<article class="product-item" id="product-${esc(p.slug)}">
+    <div>
+      <div class="product-head">
+        <h3>${esc(p.name)}</h3>
+        <span class="status-pill">${esc(p.status)}</span>
+      </div>
+      <p class="product-summary">${esc(p.summary)}</p>
+      <div class="verifier-box"><strong>Verifier guarantee:</strong> ${esc(p.verifierDetail)}</div>
+    </div>
+    <div class="product-actions">
+      <a class="btn-primary" href="${esc(p.primaryUrl)}">${esc(p.actionLabel)}</a>
+      ${upgradeBtn}
+    </div>
+  </article>`;
+}
+
+function renderHomePage(origin: string): string {
+  const tabs: Array<{ id: string; label: string; filter: ProductEntry["rail"] | "all" }> = [
+    { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
+    {
+      id: "finance",
+      label: "EU E-Invoicing & AP Recon",
+      filter: "finance",
+    },
+    {
+      id: "monday",
+      label: "monday.com & Shopify",
+      filter: "monday",
+    },
+    {
+      id: "atlassian",
+      label: "Atlassian Forge (Zero-Egress)",
+      filter: "atlassian",
+    },
+    {
+      id: "apify",
+      label: "Apify 256 MB Data Pipelines",
+      filter: "apify",
+    },
+  ];
+
+  const tabButtons = tabs
+    .map(
+      (t, idx) =>
+        `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-selected="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}">${esc(t.label)}</button>`
+    )
+    .join("");
+
+  const tabPanels = tabs
+    .map((t, idx) => {
+      const subset = t.filter === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.rail === t.filter);
+      const hiddenAttr = idx === 0 ? "" : ' hidden="until-found"';
+      return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${hiddenAttr}>
+        <div class="panel-grid">
+          ${subset.map(renderProductCard).join("")}
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  const tableRows = PRODUCTS.map(
+    (p) => `<tr>
+      <th scope="row"><a href="${esc(p.primaryUrl)}">${esc(p.name)}</a></th>
+      <td>${esc(p.railLabel)}</td>
+      <td>${esc(p.verifierDetail)}</td>
+      <td>${esc(p.pricingSummary)}</td>
+    </tr>`
+  ).join("");
+
+  const mainHtml = `
+    <section class="hero">
+      <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
+      <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
+      <div class="arch-strip">
+        <div class="arch-step">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
+            Plain-English &amp; Messy File Intake
+          </h2>
+          <p>Drop Stripe/Shopify JSON, Tally or Xero ledgers, client tax PDFs, or plain-English Jira and monday.com rules without hand-writing expressions or column mappings.</p>
+        </div>
+        <div class="arch-step">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+            Deterministic Verifier &amp; Dry-Run Diff
+          </h2>
+          <p>Every compiled rule or document passes hard checksums (EN 16931 Schematron, Mod-97 IBAN, Mod-36 GSTIN, integer-cent balance passes, or strict JQL/Expression evaluators) before committing.</p>
+        </div>
+        <div class="arch-step">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+            Zero-Eval, Zero-Token Recurring Runs
+          </h2>
+          <p>Once approved, compiled ASTs and catalog normalizers run deterministically in under 50ms inside Cloudflare Workers, Atlassian Forge, or 256 MB Apify containers.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="catalog">
+      <h2>Live Product Suite</h2>
+      <p class="section-intro">Select a workflow platform below to inspect each utility, run its free live diagnostic or sandbox, or activate a self-serve workspace subscription.</p>
+      <div class="tablist-scroller" role="tablist" aria-label="Filter PiStack utilities by workflow platform">
+        ${tabButtons}
+      </div>
+      ${tabPanels}
+    </section>
+
+    <section class="block" id="comparison">
+      <h2>Verifier &amp; Pricing Reference Matrix</h2>
+      <p class="section-intro">Compare deterministic verification guarantees, deployment rails, and self-serve pricing across the full PiStack catalog.</p>
+      <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper">
+        <table class="matrix">
+          <caption id="matrix-caption">PiStack B2B Workflow Utilities — Verifiers &amp; Self-Serve Pricing</caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Platform Rail</th>
+              <th scope="col">Deterministic Verifier</th>
+              <th scope="col">Pricing</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <script>
+      (() => {
+        const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+        function selectTab(nextTab, moveFocus) {
+          for (const t of tabs) {
+            const active = t === nextTab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.tabIndex = active ? 0 : -1;
+          }
+          for (const p of panels) {
+            const match = p.id === 'panel-' + nextTab.dataset.tab;
+            if (match) {
+              p.removeAttribute('hidden');
+            } else {
+              p.setAttribute('hidden', 'until-found');
+            }
+          }
+          if (moveFocus) {
+            nextTab.focus();
+            nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        }
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener('click', () => selectTab(tab, false));
+          tab.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const dir = e.key === 'ArrowRight' ? 1 : -1;
+              const next = tabs[(idx + dir + tabs.length) % tabs.length];
+              selectTab(next, true);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              selectTab(tabs[0], true);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              selectTab(tabs[tabs.length - 1], true);
+            }
+          });
+        });
+        panels.forEach((panel) => {
+          panel.addEventListener('beforematch', () => {
+            const owner = document.getElementById(panel.getAttribute('aria-labelledby'));
+            if (owner) selectTab(owner, false);
+          });
+        });
+      })();
+    </script>
+  `;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "PiStack",
+        url: origin,
+        logo: `${origin}/logo.png`,
+        email: "hello@preps.in",
+        description:
+          "Self-serve B2B AI-compiled and deterministically verified workflow utilities across EU E-Invoicing, AP Reconciliation, monday.com, Shopify, Atlassian Forge, and Apify.",
+      },
+      {
+        "@type": "ItemList",
+        name: "PiStack B2B Workflow Utilities",
+        itemListElement: PRODUCTS.map((p, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: p.name,
+          url: p.primaryUrl,
+          description: p.summary,
+        })),
+      },
+    ],
+  };
+
+  return renderLayout({
+    title: "PiStack — AI-Compiled, Deterministically Verified B2B Workflow Utilities",
+    description:
+      "Self-serve B2B workflow plumbing utilities for EN 16931 EU E-Invoicing, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
+    canonicalPath: "/",
+    currentNav: "home",
+    origin,
+    jsonLd,
+    mainHtml,
+  });
+}
+
+function renderMcpPage(origin: string): string {
+  const cards = MCP_SERVERS.map(
+    (s) => `<article class="product-item">
+      <div>
+        <div class="product-head">
+          <h3>${esc(s.name)}</h3>
+          <span class="status-pill">Streamable HTTP · JSON-RPC 2.0</span>
+        </div>
+        <p class="product-summary">${esc(s.purpose)}</p>
+        <div class="verifier-box">Endpoint: <code>${esc(s.endpoint)}</code><br>Discovery: <a href="${esc(s.discovery)}"><code>${esc(s.discovery)}</code></a></div>
+      </div>
+    </article>`
+  ).join("");
+
+  const mainHtml = `<div class="prose">
+    <h1>Model Context Protocol (MCP) Servers</h1>
+    <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial agents directly to PiStack's deterministic verification and compilation engines over stateless Streamable HTTP.</p>
+    <div class="panel-grid" style="margin-block: 1.5rem;">${cards}</div>
+    <h2>Quick Client Configuration</h2>
+    <p>Add either Streamable HTTP endpoint to your MCP client configuration to validate EN 16931 European e-invoices or reconcile Accounts Payable supplier statements from any agent session:</p>
+    <pre class="code-block">{
+  "mcpServers": {
+    "clearinvoice-eu": {
+      "type": "http",
+      "url": "https://clearinvoice.preps.in/mcp"
+    },
+    "clearrecon": {
+      "type": "http",
+      "url": "https://clearrecon.preps.in/mcp"
+    }
+  }
+}</pre>
+    <p>Machine-readable catalog metadata is published at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
+  </div>`;
+
+  return renderLayout({
+    title: "MCP Servers for EU E-Invoicing & AP Reconciliation — PiStack",
+    description:
+      "Streamable HTTP Model Context Protocol (MCP) servers for EN 16931 e-invoice compilation (ClearInvoice EU) and 5-pass integer-cent supplier reconciliation (ClearRecon).",
+    canonicalPath: "/mcp",
+    currentNav: "mcp",
+    origin,
+    mainHtml,
+  });
+}
+
+function renderSecurityPage(origin: string): string {
+  const mainHtml = `<div class="prose">
+    <h1>Security, Zero-Eval Execution &amp; Data Residency</h1>
+    <p>PiStack utilities are engineered for regulated finance, operations, and software delivery workflows where probabilistic LLM hallucinations or arbitrary code execution are unacceptable.</p>
+    <h2>1. Zero-Eval Deterministic Execution</h2>
+    <p>Plain-English rules in ClearApprove, ClearCast, ClearSync, and ClearScript never compile to JavaScript <code>eval()</code> or <code>new Function()</code>. LLMs emit restricted, schema-validated JSON Abstract Syntax Trees (ASTs) or platform-native expressions that are dry-run verified before saving and interpreted by bounded deterministic evaluators.</p>
+    <h2>2. Runs on Atlassian Zero-Egress Architecture</h2>
+    <p>All 7 PiStack Atlassian Forge apps declare zero external egress domains, zero remote backends, and zero outbound webhooks. AI query and expression compilers use Atlassian-hosted <code>@forge/llm</code> inside Atlassian's trust boundary, preserving <em>Runs on Atlassian</em> residency eligibility.</p>
+    <h2>3. Edge Isolation &amp; Tamper-Evident Ledgers</h2>
+    <p>PiStack web and monday.com services execute on Cloudflare Workers with tenant-isolated SQLite Durable Objects, HMAC-SHA256 webhook verification, and chained SHA-256 audit records. Card processing and global VAT/GST collection are handled exclusively by PCI-DSS Level 1 Merchants of Record (Polar.sh / Stripe, Atlassian Marketplace, and monday.com Marketplace).</p>
+    <h2>4. Vulnerability Disclosure</h2>
+    <p>Report security questions or vulnerability disclosures directly to <a href="mailto:hello@preps.in">hello@preps.in</a>. We acknowledge security reports within 24 hours.</p>
+  </div>`;
+
+  return renderLayout({
+    title: "Security, Zero-Eval Architecture & Data Residency — PiStack",
+    description:
+      "How PiStack enforces zero-eval AST execution, deterministic verification, Runs on Atlassian zero-egress compliance, and Merchant-of-Record PCI isolation.",
+    canonicalPath: "/security",
+    currentNav: "security",
+    origin,
+    mainHtml,
+  });
+}
+
+function renderSupportPage(origin: string): string {
+  const mainHtml = `<div class="prose">
+    <h1>Support, Billing &amp; Response SLA</h1>
+    <p>PiStack provides direct engineering support for all web, MCP, monday.com, Shopify, Atlassian Forge, and Apify utilities — with no tier-1 ticket scripts.</p>
+    <h2>Contact Channels</h2>
+    <ul>
+      <li><strong>Email Support:</strong> <a href="mailto:hello@preps.in">hello@preps.in</a> (monitored daily; target response within 1 business day for Pro &amp; Marketplace subscribers).</li>
+      <li><strong>Include for fastest resolution:</strong> Product name, workspace URL or App ID, and any deterministic verifier error code or dry-run diff output.</li>
+    </ul>
+    <h2>Self-Serve Subscription Management</h2>
+    <ul>
+      <li><strong>ClearInvoice EU, ClearRecon, ClearIntake &amp; ClearSync Web Pro:</strong> Managed via Polar.sh Merchant-of-Record Customer Portal (instant self-serve invoice download, tax ID updates, and 1-click cancellation).</li>
+      <li><strong>Atlassian &amp; monday.com Apps:</strong> Managed directly inside your Atlassian Administration or monday.com Workspace Billing settings.</li>
+    </ul>
+  </div>`;
+
+  return renderLayout({
+    title: "Support & Billing SLA — PiStack",
+    description: "Direct engineering support, response targets, and self-serve Merchant-of-Record billing management for PiStack products.",
+    canonicalPath: "/support",
+    currentNav: "support",
+    origin,
+    mainHtml,
+  });
+}
+
+function renderPrivacyPage(origin: string): string {
+  const mainHtml = `<div class="prose">
+    <h1>Privacy Policy</h1>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@preps.in">hello@preps.in</a>)</p>
+    <h2>Data We Process</h2>
+    <p>PiStack processes only the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
+    <h2>No Training on Customer Data</h2>
+    <p>Customer documents, invoices, financial ledgers, and board items are never sold, shared with advertisers, or used to train foundation models. Atlassian Forge apps execute strictly inside Atlassian's cloud infrastructure with zero external egress.</p>
+    <h2>Data Retention &amp; Deletion</h2>
+    <p>Stateless validation and compilation endpoints process payloads in memory without storing raw financial documents. Workspace configuration, learned vendor tolerances, and audit ledgers can be exported or permanently deleted on request via <a href="mailto:hello@preps.in">hello@preps.in</a>.</p>
+  </div>`;
+
+  return renderLayout({
+    title: "Privacy Policy — PiStack",
+    description: "Privacy Policy, data minimization, and zero-training commitments across all PiStack B2B workflow applications.",
+    canonicalPath: "/privacy",
+    currentNav: "legal",
+    origin,
+    mainHtml,
+  });
+}
+
+function renderTermsPage(origin: string): string {
+  const mainHtml = `<div class="prose">
+    <h1>Terms of Service</h1>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@preps.in">hello@preps.in</a>)</p>
+    <h2>1. License &amp; Permitted Use</h2>
+    <p>PiStack grants subscribing organizations and free-tier evaluators a non-exclusive, revocable license to access our web applications, MCP endpoints, and marketplace integrations for lawful B2B operational workflows.</p>
+    <h2>2. Deterministic Previews &amp; Customer Responsibility</h2>
+    <p>While PiStack utilities run deterministic syntax, checksum, and mathematical verifiers before emitting outputs, customers remain responsible for reviewing Before/After dry-run previews and ensuring tax, regulatory, and accounting filings match their jurisdiction's legal requirements.</p>
+    <h2>3. Subscriptions, Renewals &amp; Refunds</h2>
+    <p>Paid subscriptions renew monthly or annually through our authorized Merchants of Record (Polar.sh, Atlassian Marketplace, or monday.com Marketplace) and may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@preps.in">hello@preps.in</a> within 14 days of an initial charge if a utility fails to perform as documented.</p>
+  </div>`;
+
+  return renderLayout({
+    title: "Terms of Service — PiStack",
+    description: "Terms of Service governing PiStack B2B web utilities, MCP APIs, and marketplace applications.",
+    canonicalPath: "/terms",
+    currentNav: "legal",
+    origin,
+    mainHtml,
+  });
+}
+
+function renderLlmsTxt(origin: string): string {
+  const lines = [
+    "# PiStack — B2B AI-Compiled, Deterministically Verified Workflow Suite",
+    "",
+    "> PiStack publishes self-serve B2B workflow utilities where LLMs compile messy documents, spreadsheets, or plain-English rules into typed schemas and zero-eval ASTs, and deterministic verifiers prove correctness before execution.",
+    "",
+    `Canonical Hub: ${origin}/`,
+    `MCP Registry JSON: ${origin}/.well-known/mcp.json`,
+    "Support: mailto:hello@preps.in",
+    "",
+    "## Live Streamable HTTP MCP Servers",
+    ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}): ${s.purpose}`),
+    "",
+    "## Product Directory",
+    ...PRODUCTS.map(
+      (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.pricingSummary}): ${p.summary} Verifier: ${p.verifierDetail}`
+    ),
+    "",
+  ];
+  return lines.join("\n");
+}
+
+function renderSitemapXml(origin: string): string {
+  const paths = ["/", "/mcp", "/security", "/support", "/privacy", "/terms", "/llms.txt"];
+  const urls = paths
+    .map(
+      (path) => `  <url>
+    <loc>${esc(origin + path)}</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+  </url>`
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const origin = env.SITE_ORIGIN || "https://pistack.preps.in";
+    const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      });
+    }
+
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      return htmlResponse(renderHomePage(origin));
+    }
+    if (url.pathname === "/mcp") {
+      return htmlResponse(renderMcpPage(origin));
+    }
+    if (url.pathname === "/.well-known/mcp.json" || url.pathname === "/mcp.json") {
+      return jsonResponse({
+        publisher: {
+          name: "PiStack",
+          url: origin,
+          support_email: env.SUPPORT_EMAIL || "hello@preps.in",
+          logo: `${origin}/logo.png`,
+        },
+        servers: MCP_SERVERS,
+      });
+    }
+    if (url.pathname === "/security") {
+      return htmlResponse(renderSecurityPage(origin));
+    }
+    if (url.pathname === "/support") {
+      return htmlResponse(renderSupportPage(origin));
+    }
+    if (url.pathname === "/privacy") {
+      return htmlResponse(renderPrivacyPage(origin));
+    }
+    if (url.pathname === "/terms") {
+      return htmlResponse(renderTermsPage(origin));
+    }
+    if (url.pathname === "/llms.txt") {
+      return textResponse(renderLlmsTxt(origin));
+    }
+    if (url.pathname === "/robots.txt") {
+      return textResponse(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+    }
+    if (url.pathname === "/sitemap.xml") {
+      return textResponse(renderSitemapXml(origin), "application/xml; charset=utf-8");
+    }
+    if (url.pathname === `/${indexNowKey}.txt`) {
+      return textResponse(indexNowKey);
+    }
+    if (url.pathname === "/api/catalog") {
+      return jsonResponse({ count: PRODUCTS.length, products: PRODUCTS, mcp_servers: MCP_SERVERS });
+    }
+    if (url.pathname === "/health") {
+      return jsonResponse({ ok: true, service: "pistack-site", products: PRODUCTS.length });
+    }
+
+    // Delegate static assets (/logo.png, /favicon.png) if ASSETS binding is present
+    if (env.ASSETS) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes.status !== 404) {
+        return assetRes;
+      }
+    }
+
+    return htmlResponse(
+      renderLayout({
+        title: "Page Not Found — PiStack",
+        description: "The requested page does not exist on pistack.preps.in.",
+        canonicalPath: url.pathname,
+        currentNav: "home",
+        origin,
+        mainHtml: `<div class="prose"><h1>Page not found</h1><p>Return to the <a href="/">PiStack Workflow Suite catalog</a> or inspect our <a href="/mcp">MCP servers</a>.</p></div>`,
+      }),
+      404
+    );
+  },
+} satisfies ExportedHandler<Env>;
