@@ -218,6 +218,37 @@ function renderLayout(opts: {
       max-inline-size: 68ch;
       margin: 0 0 1.75rem;
     }
+    .services {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      gap: 1rem;
+    }
+    .service {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: clamp(1.15rem, 3vw, 1.75rem);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .service h3, .audit-confirmation h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      line-height: 1.3;
+    }
+    .service p { color: var(--ink-secondary); }
+    .service strong { margin-top: auto; font-size: 1.1rem; }
+    .service a { margin-top: 1rem; }
+    .audit-confirmation {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-inline-start: 4px solid currentColor;
+      border-radius: 8px;
+    }
+    .audit-confirmation p { margin: .5rem 0 0; }
     .arch-strip {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -748,7 +779,10 @@ function renderProductCard(p: ProductEntry): string {
   </article>`;
 }
 
-function renderHomePage(origin: string): string {
+const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
+const RENEWAL_CHECKOUT = "https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4";
+
+function renderHomePage(origin: string, showAuditInstructions: boolean): string {
   const tabs: Array<{ id: string; label: string; filter: ProductEntry["rail"] | "all" }> = [
     { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
     {
@@ -807,9 +841,15 @@ function renderHomePage(origin: string): string {
   ).join("");
 
   const mainHtml = `
+    ${showAuditInstructions ? `
+    <aside class="audit-confirmation" aria-labelledby="audit-next">
+      <h2 id="audit-next">Thank you for ordering the ClearRenewal audit</h2>
+      <p>Email <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> with your <strong>Polar checkout ID</strong>, 1–5 redacted signed agreements and the matching Stripe or Chargebee billing CSVs. We’ll email your audit within 48 hours of receiving your files.</p>
+    </aside>` : ""}
     <section class="hero">
       <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
       <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
+      <a href="#services">View setup and audit services ↓</a>
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
           <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
@@ -839,6 +879,26 @@ function renderHomePage(origin: string): string {
           </h2>
           <p>Once approved, compiled ASTs and catalog normalizers run deterministically in under 50ms inside Cloudflare Workers, Atlassian Forge, or 256 MB Apify containers.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="block" id="services" aria-labelledby="services-heading">
+      <h2 id="services-heading">Done-For-You Implementations &amp; Audits</h2>
+      <p class="section-intro">Fixed prices, one-time payments and delivery within 48 hours of receiving your files. We work by email. No calls required.</p>
+      <div class="services">
+        <article class="service">
+          <h3>ClearInvoice EU Setup</h3>
+          <p>We map your invoice fields, validate the XML with KoSIT 1.6.3 and verify PDF/A-3b compliance with veraPDF.</p>
+          <strong>$329 / $649 / $1,089</strong>
+          <span>Approximately €299 / €599 / €999</span>
+          <a class="btn-primary" href="${INVOICE_SETUP}" data-ops-stage="upgrade_click" data-ops-context="services:clearinvoice">Compare setup options</a>
+        </article>
+        <article class="service">
+          <h3>ClearRenewal Revenue-Leakage Audit</h3>
+          <p>We compare 1–5 redacted, signed B2B order forms or MSAs with your Stripe or Chargebee billing CSVs. We document any missed CPI escalators, unbilled seat overages and expired promos still applied.</p>
+          <strong>$399 one-time</strong>
+          <a class="btn-primary" href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:clearrenewal">Buy audit on Polar</a>
+        </article>
       </div>
     </section>
 
@@ -1167,6 +1227,11 @@ function renderLlmsTxt(origin: string): string {
     `MCP Registry JSON: ${origin}/.well-known/mcp.json`,
     "Support: mailto:hello@pistacks.com",
     "",
+    "## Done-For-You Implementations & Audits",
+    "One-time fees. Asynchronous delivery within 48 hours of receiving files. No calls required.",
+    `- [ClearInvoice EU Setup](${INVOICE_SETUP}) — $329 / $649 / $1,089 (approx. €299 / €599 / €999). Invoice mapping, KoSIT 1.6.3 validation and veraPDF PDF/A-3b verification.`,
+    `- [ClearRenewal Revenue-Leakage Audit](${RENEWAL_CHECKOUT}) — $399. Compare 1–5 redacted signed B2B order forms or MSAs with Stripe or Chargebee billing CSVs for missed CPI escalators, seat overages and expired promos.`,
+    "",
     `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
     ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}) (Official MCP Registry: ${s.registryName}): ${s.purpose}`),
     "",
@@ -1334,7 +1399,10 @@ export default {
       }
 
       if (url.pathname === "/" || url.pathname === "/index.html") {
-        return htmlResponse(renderHomePage(origin));
+        const auditReturn = url.searchParams.get("audit_paid") === "clearrenewal";
+        const response = htmlResponse(renderHomePage(origin, auditReturn));
+        if (auditReturn) response.headers.set("Cache-Control", "no-store");
+        return response;
       }
       if (url.pathname.startsWith("/products/")) {
         const slug = url.pathname.slice("/products/".length).replace(/\/+$/, "");

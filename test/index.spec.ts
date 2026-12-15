@@ -97,6 +97,35 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("application/ld+json");
   });
 
+  it("links both fixed-price services from the homepage and discovery file", async () => {
+    for (const path of ["/", "/llms.txt"]) {
+      const body = await (await SELF.fetch("https://pistacks.com" + path)).text();
+      expect(body).toContain("ClearInvoice EU Setup");
+      expect(body).toContain("$329 / $649 / $1,089");
+      expect(body).toContain("€299 / €599 / €999");
+      expect(body).toContain("https://clearinvoice.pistacks.com/setup");
+      expect(body).toContain("ClearRenewal Revenue-Leakage Audit");
+      expect(body).toContain("$399");
+      expect(body).toContain("https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4");
+    }
+  });
+
+  it("shows uncached audit instructions only on the ClearRenewal return", async () => {
+    const res = await SELF.fetch("https://pistacks.com/?source=polar&audit_paid=clearrenewal");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const banner = (await res.text()).split('<section class="hero">')[0];
+    expect(banner).toContain('class="audit-confirmation"');
+    expect(banner).toContain("mailto:hello@pistacks.com");
+    expect(banner).toContain("Polar checkout ID");
+    expect(banner).toContain("1–5 redacted signed agreements");
+    expect(banner).toContain("billing CSVs");
+    expect(banner).toContain("within 48 hours");
+    for (const query of ["", "?audit_paid=other"]) {
+      const home = await SELF.fetch("https://pistacks.com/" + query);
+      expect(await home.text()).not.toContain('class="audit-confirmation"');
+    }
+  });
+
   it("serves /.well-known/mcp.json with CORS and all 8 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
