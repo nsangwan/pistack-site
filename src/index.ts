@@ -220,7 +220,7 @@ function renderLayout(opts: {
     }
     .services {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
       gap: 1rem;
     }
     .service {
@@ -240,6 +240,32 @@ function renderLayout(opts: {
     .service p { color: var(--ink-secondary); }
     .service strong { margin-top: auto; font-size: 1.1rem; }
     .service a { margin-top: 1rem; }
+    .excel-offer {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      align-items: center;
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+    .excel-offer .lead strong { white-space: nowrap; }
+    .excel-offer + .block h3 { margin: 0 0 .5rem; }
+    .excel-offer + .block p + p { margin-top: .75rem; }
+    .sample-proof h2 { font-size: 1.2rem; margin: 0; }
+    .sample-proof dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    .sample-proof dt, .sample-proof dd { margin: 0; padding-block: .35rem; }
+    .sample-proof dd { text-align: right; }
+    .sample-proof dl > :nth-last-child(-n+2) {
+      border-top: 1px solid var(--ink);
+      font-weight: 700;
+    }
+    .sample-proof p { margin: 0 0 .5rem; }
+    @media (max-width: 54rem) {
+      .excel-offer { grid-template-columns: 1fr; }
+    }
     .audit-confirmation {
       margin-top: 1.5rem;
       padding: 1.25rem;
@@ -780,6 +806,68 @@ function renderProductCard(p: ProductEntry): string {
 }
 
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
+const EXCEL_PATH = "/services/excel-sales-dashboard";
+const EXCEL_CHECKOUT = "https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9";
+const EXCEL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=Excel%20Sales%20Dashboard%20%28%24299%29%20%E2%80%94%205-Row%20Sample%20Check";
+
+function renderExcelService(origin: string, checkoutReturn: boolean): string {
+  return renderLayout({
+    title: "Interactive Excel Sales Dashboard — $299 | PiStack",
+    description: "Get a refreshable Excel sales dashboard and an independent reconciliation within 24 hours of complete intake. Download the synthetic sample or request a free scope check.",
+    canonicalPath: EXCEL_PATH,
+    currentNav: "home",
+    origin,
+    mainHtml: `
+    ${checkoutReturn ? `<aside class="audit-confirmation" role="status">
+      <h2>Next step after checkout</h2>
+      <p>Email your redacted export and Polar order ID to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Include your returns rule and desired breakdowns. The 24-hour clock starts once intake is complete.</p>
+    </aside>` : ""}
+    <section class="hero excel-offer">
+      <div>
+        <h1>Interactive Excel Sales Dashboard</h1>
+        <p class="lead">Send one sales export. Within 24 hours of complete intake, get an editable Excel dashboard you can refresh yourself — plus an independent integer-cent reconciliation check proving monthly totals match your source file. <strong>Fixed fee $299.</strong></p>
+        <div class="product-detail-actions">
+          <a class="btn-signal" href="${EXCEL_CHECKOUT}" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard">Book Fixed-Scope Build — $299 (Polar Checkout)</a>
+          <a class="btn-primary" href="${EXCEL_SCOPE_CHECK}">Send 5 Masked Sample Rows First (Free Scope Check)</a>
+        </div>
+        <p class="price-note">For the free check, email column headers, 5 masked rows, their expected total and your two desired dimensions.</p>
+      </div>
+      <aside class="service sample-proof">
+        <h2>Synthetic sample · Net sales</h2>
+        <dl>
+          <dt>October 2026</dt><dd>$2,039.45</dd>
+          <dt>November 2026</dt><dd>$2,606.05</dd>
+          <dt>Total USD</dt><dd>$4,645.50</dd>
+        </dl>
+        <p>All customer and order names are synthetic demo data. The October 31 sale adds $789.45. Return RET-2026-041 deducts $189.45 in November.</p>
+        <p>Filter Sales_Data by region or product to see the visible total change. Five rows count toward sales. One malformed row appears in Exceptions.</p>
+        <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx">Download sample workbook (.xlsx)</a>
+      </aside>
+    </section>
+    <section class="block">
+      <h2>What the $299 build covers</h2>
+      <div class="arch-strip">
+        <article class="arch-step">
+          <h3>What to send</h3>
+          <p>One redacted XLSX or CSV export, up to 10,000 rows in a single currency. Include a date and revenue (or quantity × unit price).</p>
+          <p>Choose up to two breakdown dimensions such as Region, Product or Customer. We agree on a returns and refunds rule before the clock starts.</p>
+        </article>
+        <article class="arch-step">
+          <h3>What you get</h3>
+          <p>An editable .xlsx workbook with a structured Sales_Data table and a Dashboard tab with a monthly revenue trend, two breakdowns and filter controls.</p>
+          <p>Reconciliation compares totals with your source file. Exceptions lists rejected rows and reasons. Plain-English instructions walk you through each refresh.</p>
+        </article>
+        <article class="arch-step">
+          <h3>How we verify it</h3>
+          <p>Every input row is accepted or rejected. We independently sum accepted source rows in integer cents by month and dimension. Every total must match to the cent.</p>
+          <p>We add a test sale, refresh twice and check that the correct filtered total increases exactly once without broken formulas. Then we remove the test row.</p>
+        </article>
+      </div>
+      <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
+    </section>`,
+  });
+}
+
 const RENEWAL_CHECKOUT = "https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4";
 
 function renderHomePage(origin: string, showAuditInstructions: boolean): string {
@@ -849,7 +937,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
     <section class="hero">
       <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
       <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
-      <a href="#services">View setup and audit services ↓</a>
+      <a href="#services">View fixed-price services ↓</a>
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
           <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
@@ -884,8 +972,14 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
 
     <section class="block" id="services" aria-labelledby="services-heading">
       <h2 id="services-heading">Done-For-You Implementations &amp; Audits</h2>
-      <p class="section-intro">Fixed prices, one-time payments and delivery within 48 hours of receiving your files. We work by email. No calls required.</p>
+      <p class="section-intro">One-time payments. Allow 24 hours for dashboards after complete intake and 48 hours for setup and audits after we receive your files. We work by email. No calls required.</p>
       <div class="services">
+        <article class="service">
+          <h3>Interactive Excel Sales Dashboard</h3>
+          <p>Turn one sales export into a refreshable dashboard with monthly totals checked to the cent. Delivered within 24 hours of complete intake.</p>
+          <strong>$299 one-time</strong>
+          <a class="btn-primary" href="${EXCEL_PATH}">View dashboard and sample</a>
+        </article>
         <article class="service">
           <h3>ClearInvoice EU Setup</h3>
           <p>We map your invoice fields, validate the XML with KoSIT 1.6.3 and verify PDF/A-3b compliance with veraPDF.</p>
@@ -1228,7 +1322,8 @@ function renderLlmsTxt(origin: string): string {
     "Support: mailto:hello@pistacks.com",
     "",
     "## Done-For-You Implementations & Audits",
-    "One-time fees. Asynchronous delivery within 48 hours of receiving files. No calls required.",
+    "One-time fees. Setup and audits within 48 hours of receiving files. No calls required.",
+    `- [Interactive Excel Sales Dashboard](${origin}${EXCEL_PATH}) — $299. One export, verified totals and an editable workbook within 24 hours of complete intake.`,
     `- [ClearInvoice EU Setup](${INVOICE_SETUP}) — $329 / $649 / $1,089 (approx. €299 / €599 / €999). Invoice mapping, KoSIT 1.6.3 validation and veraPDF PDF/A-3b verification.`,
     `- [ClearRenewal Revenue-Leakage Audit](${RENEWAL_CHECKOUT}) — $399. Compare 1–5 redacted signed B2B order forms or MSAs with Stripe or Chargebee billing CSVs for missed CPI escalators, seat overages and expired promos.`,
     "",
@@ -1256,6 +1351,7 @@ function renderSitemapXml(origin: string): string {
     "/privacy",
     "/terms",
     "/llms.txt",
+    EXCEL_PATH,
     ...PRODUCTS.map((p) => `/products/${p.slug}`),
   ];
   const urls = paths
@@ -1402,6 +1498,12 @@ export default {
         const auditReturn = url.searchParams.get("audit_paid") === "clearrenewal";
         const response = htmlResponse(renderHomePage(origin, auditReturn));
         if (auditReturn) response.headers.set("Cache-Control", "no-store");
+        return response;
+      }
+      if (url.pathname === EXCEL_PATH) {
+        const checkoutReturn = url.searchParams.get("checkout") === "success";
+        const response = htmlResponse(renderExcelService(origin, checkoutReturn));
+        if (checkoutReturn) response.headers.set("Cache-Control", "no-store");
         return response;
       }
       if (url.pathname.startsWith("/products/")) {
