@@ -345,6 +345,17 @@ describe("pistacks.com Worker Suite Hub", () => {
       closest: () => null as any,
     });
 
+    // Only beacon.js should see lead and proof clicks, even with a pricing hint.
+    for (const stage of ["lead_intent", "proof_click"]) {
+      const anchor = makeAnchor({ href: "/pricing", "data-ops-stage": stage });
+      anchor.closest = () => anchor;
+      const event = { target: anchor, button: 0, stopImmediatePropagation: vi.fn() };
+      listeners.click.forEach((fn) => fn(event));
+      listeners.auxclick.forEach((fn) => fn({ ...event, button: 1 }));
+      expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+      expect(sentBeacons).toHaveLength(0);
+    }
+
     const validatorAnchor = makeAnchor({
       href: "https://dpp.pistacks.com/eu-battery-passport-qr-checker",
       "data-ops-stage": "real_run",

@@ -13,12 +13,37 @@ it("offers a tracked audit checkout, redacted scope check and synthetic proof", 
   const html = await response.text();
   for (const text of [
     'href="https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit"',
-    "mailto:nitin@pistacks.com?subject=ClearRenewal%20Audit%20%28%24399%29%20%E2%80%94%201-Contract%20Redacted%20Check",
+    "within 48 hours of complete intake", "delete your files", "or guarantee recovery",
     "synthetic demo data", "$399", "$20,700", "$1,725", "$2,400",
     "Redaction &amp; Privacy Protocol", "No Stripe API credentials",
     `download href="${sample}"`,
   ]) expect(html).toContain(text);
   expect(html).not.toContain("Polar order ID");
+});
+
+it("leads with free scoping and adjacent workbook proof before Polar checkout", async () => {
+  const html = await (await SELF.fetch(origin + path)).text();
+  const hero = html.split('<section class="hero')[1].split("</section>")[0];
+  expect(hero).toContain("1 redacted contract and the matching CSV column headers for a free scope check");
+  expect(hero).toContain("No upfront payment");
+  expect(hero).toContain("optional fixed $399 invoice only after scoping");
+  expect(html.indexOf("https://buy.polar.sh/")).toBeGreaterThan(html.indexOf(hero) + hero.length);
+  const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
+  const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
+  expect(links).toHaveLength(2);
+  const [scope, proof] = links;
+  expect(scope).toContain('class="btn-signal"');
+  expect(scope).toContain("Request free scope check");
+  const mail = new URL(/href="([^"]+)"/.exec(scope)![1].replaceAll("&amp;", "&"));
+  expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
+  expect(mail.searchParams.get("subject")).toBe("ClearRenewal — Free 1-Contract Scope Check");
+  expect(mail.searchParams.get("body")).toContain("1 redacted contract and the matching CSV column headers");
+  expect(scope).toContain('data-ops-stage="lead_intent" data-ops-context="clearrenewal:scope_check"');
+  expect(scope).not.toMatch(/upgrade_click|data-ops-upgrade|proof_click/);
+  expect(proof).toContain(`download href="${sample}"`);
+  expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook"');
+  expect(proof).not.toMatch(/lead_intent|upgrade_click|data-ops-upgrade|data-ops-lead/);
+  expect(html.match(/data-ops-stage="upgrade_click"/g)).toHaveLength(1);
 });
 
 it("shows uncached instructions after checkout", async () => {

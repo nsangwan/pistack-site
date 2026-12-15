@@ -249,6 +249,18 @@ function renderLayout(opts: {
     .excel-offer .lead strong { white-space: nowrap; }
     .excel-offer + .block h3 { margin: 0 0 .5rem; }
     .excel-offer + .block p + p { margin-top: .75rem; }
+    .renewal-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+    }
+    .renewal-actions a {
+      justify-content: center;
+      text-align: center;
+      text-wrap: balance;
+      min-height: 2.75rem;
+    }
     .sample-proof h2 { font-size: 1.2rem; margin: 0; }
     .sample-proof dl {
       display: grid;
@@ -738,6 +750,8 @@ function renderLayout(opts: {
         if (!el) return;
         const href = el.getAttribute('href') || '';
         const explicitStage = el.getAttribute('data-ops-stage');
+        // beacon.js owns these stages, even if a URL contains a pricing hint.
+        if (explicitStage === 'lead_intent' || explicitStage === 'proof_click') return;
         const isUpgrade =
           explicitStage === 'upgrade_click' ||
           href.includes('buy.polar.sh') ||
@@ -886,7 +900,9 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
 const RENEWAL_CHECKOUT = "https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4";
 
 const RENEWAL_PATH = "/services/billing-leakage-audit";
-const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=ClearRenewal%20Audit%20%28%24399%29%20%E2%80%94%201-Contract%20Redacted%20Check";
+const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
+  encodeURIComponent("ClearRenewal — Free 1-Contract Scope Check") +
+  "&body=" + encodeURIComponent("Please check the scope for 1 redacted contract and the matching CSV column headers.\r\n\r\nCSV column headers: ");
 const RENEWAL_INTAKE = `<aside class="audit-confirmation" role="status" aria-labelledby="audit-next">
   <h2 id="audit-next">Next step after checkout</h2>
   <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your Polar order ID to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
@@ -904,12 +920,12 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>ClearRenewal Revenue-Leakage Audit</h1>
-        <p class="lead">Does your billing match what customers signed? We compare 1–5 B2B contracts with Stripe or Chargebee invoices and send an Excel audit and correction checklist within 48 hours of complete intake. <strong>Fixed fee $399.</strong></p>
-        <div class="product-detail-actions">
-          <a class="btn-signal" href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit">Book audit — $399 (Polar Checkout)</a>
-          <a class="btn-primary" href="${RENEWAL_SCOPE_CHECK}">Free scope check for one redacted contract</a>
+        <p class="lead">Email 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
+        <div class="renewal-actions">
+          <a class="btn-signal" href="${esc(RENEWAL_SCOPE_CHECK)}" data-ops-stage="lead_intent" data-ops-context="clearrenewal:scope_check">Request free scope check</a>
+          <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
-        <p class="price-note">Before booking, email one redacted order form and the matching CSV headers. We’ll confirm whether the export has the fields needed.</p>
+        <p>We compare 1–5 signed B2B contracts with Stripe or Chargebee invoices and deliver an Excel audit and correction checklist within 48 hours of complete intake.</p>
       </div>
       <aside class="service sample-proof">
         <h2>Synthetic sample · Five contracts</h2>
@@ -920,7 +936,6 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
         </dl>
         <p>All contracts, companies and figures are synthetic demo data. Four gaps total $1,725 a month. The fifth contract matches exactly.</p>
         <p>One expired coupon reduced four invoices by $600 each. The $2,400 already missed is separate from the annual projection.</p>
-        <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx">Download sample audit workbook (.xlsx)</a>
       </aside>
     </section>
     <section class="block">
@@ -942,6 +957,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
+      <p>Already scoped? <a href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit">Pay $399 via Polar Checkout</a></p>
     </section>
     <section class="block">
       <h2>Redaction &amp; Privacy Protocol</h2>
