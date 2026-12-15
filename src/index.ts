@@ -1,4 +1,4 @@
-import { ATLASSIAN_HOST_SITES, type AtlassianSiteSpec } from "./atlassian-docs";
+import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec } from "./atlassian-docs";
 import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
@@ -37,7 +37,7 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
       "Cache-Control": "public, max-age=300",
       ...SECURITY_HEADERS,
     },
@@ -742,7 +742,7 @@ function renderProductCard(p: ProductEntry): string {
       <div class="verifier-box"><strong>Verifier guarantee:</strong> ${esc(p.verifierDetail)}</div>
     </div>
     <div class="product-actions">
-      <a class="btn-primary" href="${esc(p.primaryUrl)}">${esc(p.actionLabel)}</a>
+      <a class="btn-primary" href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}">${esc(p.actionLabel)}</a>
       ${upgradeBtn}
     </div>
   </article>`;
@@ -799,7 +799,7 @@ function renderHomePage(origin: string): string {
 
   const tableRows = PRODUCTS.map(
     (p) => `<tr>
-      <th scope="row"><a href="${esc(p.primaryUrl)}">${esc(p.name)}</a></th>
+      <th scope="row"><a href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}">${esc(p.name)}</a></th>
       <td>${esc(p.railLabel)}</td>
       <td>${esc(p.verifierDetail)}</td>
       <td>${esc(p.pricingSummary)}</td>
@@ -813,7 +813,7 @@ function renderHomePage(origin: string): string {
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
           <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
-          <p class="validator-strip-sub">No signup required · Instant deterministic verification against live EU &amp; agent schemas</p>
+          <p class="validator-strip-sub">${LIVE_VALIDATORS.length} free validators · No signup required</p>
         </div>
         ${renderLiveValidatorGrid("hub")}
       </div>
@@ -843,8 +843,8 @@ function renderHomePage(origin: string): string {
     </section>
 
     <section class="block" id="catalog">
-      <h2>Live Product Suite</h2>
-      <p class="section-intro">Select a workflow platform below to inspect each utility, run its free live diagnostic or sandbox, or activate a self-serve workspace subscription.</p>
+      <h2>Product Suite</h2>
+      <p class="section-intro">Browse ${PRODUCTS.length} utilities by platform or connect to <a href="/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
       <div class="tablist-scroller" role="tablist" aria-label="Filter PiStack utilities by workflow platform">
         ${tabButtons}
       </div>
@@ -932,7 +932,7 @@ function renderHomePage(origin: string): string {
         logo: `${origin}/logo.png`,
         email: "hello@preps.in",
         description:
-          "Self-serve B2B AI-compiled and deterministically verified workflow utilities across EU E-Invoicing, AP Reconciliation, monday.com, Shopify, Atlassian Forge, and Apify.",
+          "Self-serve B2B AI-compiled and deterministically verified workflow utilities across EU DORA, EU E-Invoicing, AP Reconciliation, monday.com, Shopify, Atlassian Forge, and Apify.",
       },
       {
         "@type": "ItemList",
@@ -951,7 +951,7 @@ function renderHomePage(origin: string): string {
   return renderLayout({
     title: "PiStack — AI-Compiled, Deterministically Verified B2B Workflow Utilities",
     description:
-      "Self-serve B2B workflow plumbing utilities for EN 16931 EU E-Invoicing, Regulation (EU) 2023/1542 Battery Passports (ClearDPP), EU CBAM, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
+      "Self-serve B2B workflow plumbing utilities for EU DORA (ClearDORA), EN 16931 EU E-Invoicing, Regulation (EU) 2023/1542 Battery Passports (ClearDPP), EU CBAM, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
     canonicalPath: "/",
     currentNav: "home",
     origin,
@@ -980,7 +980,9 @@ function renderProductPage(product: ProductEntry, origin: string): string {
     <p class="lead" style="margin-block: 0.75rem 1rem;">${esc(product.summary)}</p>
     <div class="verifier-box"><strong>Deterministic verifier guarantee:</strong> ${esc(product.verifierDetail)}</div>
     <div class="product-detail-actions">
-      <a class="btn-primary" href="${esc(product.primaryUrl)}">${esc(product.actionLabel)}</a>
+      ${product.privatePreview
+        ? '<a class="btn-primary" href="/support">Ask about availability</a>'
+        : `<a class="btn-primary" href="${esc(product.primaryUrl)}">${esc(product.actionLabel)}</a>`}
       ${validatorBtn}
       ${upgradeBtn}
     </div>
@@ -1024,7 +1026,7 @@ function renderMcpPage(origin: string): string {
           <span class="status-pill">Streamable HTTP · JSON-RPC 2.0</span>
         </div>
         <p class="product-summary">${esc(s.purpose)}</p>
-        <div class="verifier-box">Endpoint: <code>${esc(s.endpoint)}</code><br>Discovery: <a href="${esc(s.discovery)}"><code>${esc(s.discovery)}</code></a></div>
+        <div class="verifier-box">Official MCP Registry: <code>${esc(s.registryName)}</code><br>Endpoint: <code>${esc(s.endpoint)}</code><br>Discovery: <a href="${esc(s.discovery)}"><code>${esc(s.discovery)}</code></a></div>
       </div>
     </article>`
   ).join("");
@@ -1044,7 +1046,7 @@ function renderMcpPage(origin: string): string {
     <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial and compliance agents directly to PiStack's ${MCP_SERVERS.length} deterministic verification and compilation engines over stateless Streamable HTTP.</p>
     <div class="panel-grid" style="margin-block: 1.5rem;">${cards}</div>
     <h2>Quick Client Configuration</h2>
-    <p>Add any of PiStack's ${MCP_SERVERS.length} Streamable HTTP endpoints to your MCP client configuration to validate EN 16931 e-invoices, verify EU Battery Passports (ClearDPP), compile EU CBAM emissions XML, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
+    <p>Add any of PiStack's ${MCP_SERVERS.length} Streamable HTTP endpoints to your MCP client configuration to compile DORA registers, validate EN 16931 e-invoices, verify EU Battery Passports (ClearDPP), compile EU CBAM emissions XML, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
     <pre class="code-block">${esc(mcpConfigJson)}</pre>
     <p>Machine-readable catalog metadata is published at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
   </div>`;
@@ -1052,7 +1054,7 @@ function renderMcpPage(origin: string): string {
   return renderLayout({
     title: "MCP Servers for EU Compliance, Battery Passports & AP Recon — PiStack",
     description:
-      "7 live Streamable HTTP Model Context Protocol (MCP) servers for EN 16931 e-invoicing (ClearInvoice EU), EU Battery Passports (ClearDPP), EU CBAM (ClearCBAM), AP reconciliation (ClearRecon), AgentReady, ClearIntake, and ClearSync.",
+      `${MCP_SERVERS.length} live Streamable HTTP servers in the Official MCP Registry for EU DORA (ClearDORA), e-invoicing, battery passports, CBAM, AP reconciliation, agent readiness, document checks and catalog imports.`,
     canonicalPath: "/mcp",
     currentNav: "mcp",
     origin,
@@ -1166,14 +1168,14 @@ function renderLlmsTxt(origin: string): string {
     "Support: mailto:hello@preps.in",
     "",
     `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
-    ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}): ${s.purpose}`),
+    ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}) (Official MCP Registry: ${s.registryName}): ${s.purpose}`),
     "",
-    "## Free 1-Click Live Validators",
+    `## Free 1-Click Live Validators (${LIVE_VALIDATORS.length})`,
     ...LIVE_VALIDATORS.map((v) => `- [${v.product} — ${v.title}](${v.url}) (${v.badge}): ${v.description}`),
     "",
     `## Product Directory (${PRODUCTS.length})`,
     ...PRODUCTS.map(
-      (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.pricingSummary} · Profile: ${origin}/products/${p.slug}): ${p.summary} Verifier: ${p.verifierDetail}`
+      (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.status} · ${p.pricingSummary} · Profile: ${origin}/products/${p.slug}): ${p.summary} Verifier: ${p.verifierDetail}`
     ),
     "",
   ];
@@ -1249,6 +1251,7 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
   const mainHtml = `
     <section class="hero">
       <h1>${esc(spec.name)}</h1>
+      <p>${esc(ATLASSIAN_PARTNER_STATUS)}</p>
       <p class="lead">${esc(spec.headline)} ${esc(spec.summary)}</p>
       <div class="arch-strip">${wfHtml}</div>
     </section>
@@ -1274,7 +1277,7 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
     </section>
     <section class="block" id="more-pistack-tools" aria-labelledby="more-pistack-tools-heading">
       <h2 id="more-pistack-tools-heading">More deterministic tools by PiStack</h2>
-      <p class="section-intro">Explore PiStack's other zero-eval utilities — run a free live validator in 1 click, or browse all <a href="https://pistack.preps.in">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistack.preps.in/mcp">${MCP_SERVERS.length} live MCP servers</a>.</p>
+      <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="https://pistack.preps.in">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistack.preps.in/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
       ${renderLiveValidatorGrid("atlassian-docs")}
     </section>
   `;
@@ -1310,7 +1313,7 @@ export default {
           status: 204,
           headers: {
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
             "Access-Control-Allow-Headers": "Content-Type",
           },
         });

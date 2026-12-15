@@ -6,6 +6,7 @@ export interface ProductEntry {
   readonly status: string;
   readonly primaryUrl: string;
   readonly actionLabel: string;
+  readonly privatePreview?: boolean;
   readonly checkoutUrl?: string;
   readonly mcpUrl?: string;
   readonly pricingSummary: string;
@@ -74,7 +75,32 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     url: "https://clearrecon.preps.in/tally-vendor-reconciliation",
     ctaLabel: "Launch AP Reconciler →",
   },
+  {
+    slug: "cleardora",
+    product: "ClearDORA",
+    badge: "EU DORA · EBA Framework 4.0",
+    title: "Register of Information Validator",
+    description:
+      "Check your xBRL-CSV ZIP against 30 rules for the 15 DORA reporting templates.",
+    url: "https://dora.preps.in/dora-xbrl-csv-validator",
+    ctaLabel: "Validate DORA Register →",
+  },
 ];
+
+function privateApifyActor(
+  actor: Pick<ProductEntry, "slug" | "name" | "summary" | "verifierDetail">
+): ProductEntry {
+  return {
+    ...actor,
+    rail: "apify",
+    railLabel: "Apify 256 MB Data Pipelines",
+    status: "Private · Cloud run verified",
+    privatePreview: true,
+    primaryUrl: `https://pistack.preps.in/products/${actor.slug}`,
+    actionLabel: "View pipeline details",
+    pricingSummary: "Pay-Per-Event · 256 MB",
+  };
+}
 
 export const PRODUCTS: readonly ProductEntry[] = [
   {
@@ -162,7 +188,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     name: "ClearApprove for monday.com",
     rail: "monday",
     railLabel: "monday.com & Shopify",
-    status: "Live · monday.com App",
+    status: "Live · Submitted to monday.com Marketplace",
     primaryUrl: "https://clearapprove.preps.in",
     actionLabel: "Inspect Approval Studio & Rule Compiler",
     pricingSummary: "Free <=3 seats · $19-$79/mo",
@@ -383,13 +409,60 @@ export const PRODUCTS: readonly ProductEntry[] = [
     summary:
       "Collects iOS App Store metadata, release notes, rating histograms, and multi-country user reviews for product intelligence and competitive tracking.",
     verifierDetail:
-      "Pure-HTTP 256 MB container verified in production cloud runs, backed by 5 additional pre-hardened Wave-2 pipelines (Google Play, Google News, Remote Jobs, Bluesky, Podcast RSS).",
+      "Pure-HTTP 256 MB container verified in production cloud runs.",
+  },
+  privateApifyActor({
+    slug: "apify-google-play-intel-scraper",
+    name: "Google Play Store Metadata & Reviews Scraper",
+    summary: "Extract Google Play app metadata, search results, developer catalogs, and reviews by country and language.",
+    verifierDetail: "Separates app metadata and reviews by country and language.",
+  }),
+  privateApifyActor({
+    slug: "apify-google-news-scraper",
+    name: "Google News RSS & Article Intelligence Scraper",
+    summary: "Scrape Google News RSS by keyword, topic, or location, and optionally resolve publisher links and extract article text and Markdown.",
+    verifierDetail: "Preserves RSS entries and optionally resolves links to the original publisher.",
+  }),
+  privateApifyActor({
+    slug: "apify-remote-jobs-aggregator",
+    name: "Remote Tech & Startup Jobs Aggregator API",
+    summary: "Combine public remote job feeds into a deduplicated dataset with annual USD salary estimates.",
+    verifierDetail: "Deduplicates listings across feeds and converts salary estimates to annual USD.",
+  }),
+  privateApifyActor({
+    slug: "apify-bluesky-social-scraper",
+    name: "Bluesky Profiles, Feeds & Threads Scraper",
+    summary: "Extract public Bluesky profiles, posts, replies, custom and list feeds through the official API.",
+    verifierDetail: "Uses the public Bluesky API to collect profiles, posts, replies and feeds.",
+  }),
+  privateApifyActor({
+    slug: "apify-podcast-rss-feed-extractor",
+    name: "Podcast, RSS & YouTube Channel Feed Extractor",
+    summary: "Extract podcast shows and episodes, RSS and Atom posts, and recent YouTube uploads from public feeds.",
+    verifierDetail: "Reads public RSS and Atom feeds for episodes, posts and recent uploads.",
+  }),
+  {
+    // Bet #27 · Track 1 Owned-Rail 2027 SaaS
+    slug: "cleardora",
+    name: "ClearDORA",
+    rail: "finance",
+    railLabel: "EU Compliance & Finance",
+    status: "Live · Web + MCP",
+    primaryUrl: "https://dora.preps.in",
+    actionLabel: "Open DORA Register Compiler",
+    mcpUrl: "https://dora.preps.in/mcp",
+    pricingSummary: "ClearDORA Pro $149/mo",
+    summary:
+      "Compile the EU DORA Register of Information into a 15-template xBRL-CSV ZIP. Collect ICT vendor data through the /supplier/:token portal and find national reporting guidance in the NCA hubs.",
+    verifierDetail:
+      "The 30-rule verifier checks the register against ITS (EU) 2024/2956 and EBA Framework 4.0 before export.",
   },
 ];
 
 export const MCP_SERVERS = [
   {
     id: "clearinvoice-eu-mcp",
+    registryName: "io.github.nsangwan/clearinvoice-eu",
     name: "ClearInvoice EU MCP Server",
     transport: "streamable-http",
     endpoint: "https://clearinvoice.preps.in/mcp",
@@ -399,6 +472,7 @@ export const MCP_SERVERS = [
   },
   {
     id: "clearrecon-mcp",
+    registryName: "io.github.nsangwan/clearrecon",
     name: "ClearRecon AP Reconciliation MCP Server",
     transport: "streamable-http",
     endpoint: "https://clearrecon.preps.in/mcp",
@@ -408,6 +482,7 @@ export const MCP_SERVERS = [
   },
   {
     id: "agentready-mcp",
+    registryName: "io.github.nsangwan/agentready",
     name: "AgentReady Domain & MCP Readiness Server",
     transport: "streamable-http",
     endpoint: "https://agentready.preps.in/mcp",
@@ -417,6 +492,7 @@ export const MCP_SERVERS = [
   },
   {
     id: "clearintake-mcp",
+    registryName: "io.github.nsangwan/clearintake",
     name: "ClearIntake Document Checksum Verifier MCP Server",
     transport: "streamable-http",
     endpoint: "https://clearintake.preps.in/mcp",
@@ -426,6 +502,7 @@ export const MCP_SERVERS = [
   },
   {
     id: "clearsync-mcp",
+    registryName: "io.github.nsangwan/clearsync",
     name: "ClearSync Catalog & Board Normalizer MCP Server",
     transport: "streamable-http",
     endpoint: "https://clearsync.preps.in/mcp",
@@ -435,6 +512,7 @@ export const MCP_SERVERS = [
   },
   {
     id: "clearcbam-mcp",
+    registryName: "io.github.nsangwan/clearcbam",
     name: "ClearCBAM EU Carbon Border & CN-Code MCP Server",
     transport: "streamable-http",
     endpoint: "https://cbam.preps.in/mcp",
@@ -444,11 +522,22 @@ export const MCP_SERVERS = [
   },
   {
     id: "cleardpp-mcp",
+    registryName: "io.github.nsangwan/cleardpp",
     name: "ClearDPP EU Battery Passport MCP Server",
     transport: "streamable-http",
     endpoint: "https://dpp.preps.in/mcp",
     discovery: "https://dpp.preps.in/.well-known/mcp.json",
     purpose:
       "Run 26 deterministic Regulation (EU) 2023/1542 battery passport checks, validate GS1 Digital Link QR URIs & Mod-10 GTINs, check Article 77 scope/CN codes, and compile tiered JSON-LD passports.",
+  },
+  {
+    id: "cleardora-mcp",
+    registryName: "io.github.nsangwan/cleardora",
+    name: "ClearDORA EU Register of Information MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://dora.preps.in/mcp",
+    discovery: "https://dora.preps.in/.well-known/mcp.json",
+    purpose:
+      "Run 30 checks on the EU DORA Register of Information and compile all 15 EBA Framework 4.0 templates into an xBRL-CSV ZIP.",
   },
 ] as const;

@@ -3,6 +3,39 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 
 describe("pistack.preps.in Worker Suite Hub", () => {
+  it("supports HEAD on hub pages, discovery, static assets and Atlassian docs", async () => {
+    const urls = ["/", "/mcp", "/.well-known/mcp.json", "/llms.txt", "/logo.png", "/sitemap.xml"]
+      .map((path) => `https://pistack.preps.in${path}`);
+    for (const app of ["clearmark", "cleartest", "clearbudget", "clearlabels"]) {
+      urls.push(`https://${app}.preps.in/`, `https://${app}.preps.in/docs`);
+    }
+    for (const url of urls) {
+      const response = await SELF.fetch(url, { method: "HEAD", redirect: "manual" });
+      expect(response.status, url).toBe(200);
+      expect(await response.text(), url).toBe("");
+    }
+  });
+
+  it("links the ClearDORA profile to its compiler, validator and MCP server", async () => {
+    const res = await SELF.fetch("https://pistack.preps.in/products/cleardora");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    for (const value of [
+      "ClearDORA", "$149/mo", "30-rule", "ITS (EU) 2024/2956", "EBA Framework 4.0",
+      "15-template xBRL-CSV ZIP", "/supplier/:token", "NCA hubs", 'href="https://dora.preps.in"',
+      "https://dora.preps.in/dora-xbrl-csv-validator", "https://dora.preps.in/mcp",
+    ]) expect(html).toContain(value);
+  });
+
+  it("directs private Apify pipeline inquiries to support", async () => {
+    const res = await SELF.fetch("https://pistack.preps.in/products/apify-google-play-intel-scraper");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("Private · Cloud run verified");
+    expect(html).toContain('href="/support">Ask about availability');
+    expect(html).not.toContain("https://apify.com/");
+  });
+
   it("renders homepage with accessible rail filter tabs, responsive matrix, and Organization JSON-LD", async () => {
     const res = await SELF.fetch("https://pistack.preps.in/");
     expect(res.status).toBe(200);
@@ -26,12 +59,17 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(html).toContain("AgentReady Pro $99/mo");
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
+    expect(html).toContain("Submitted to monday.com Marketplace");
+    expect(html).toContain("All Utilities (27)");
+    expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.preps.in/stripe-to-xrechnung");
     expect(html).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
     expect(html).toContain("https://cbam.preps.in/cn-7318-fasteners-cbam-calculator");
     expect(html).toContain("https://agentready.preps.in/leaderboard");
     expect(html).toContain("https://clearrecon.preps.in/tally-vendor-reconciliation");
+    expect(html).toContain("https://dora.preps.in/dora-xbrl-csv-validator");
+    expect(html.match(/class="validator-card"/g)).toHaveLength(6);
     expect(html).toContain('data-ops-stage="real_run"');
     expect(html).toContain('data-ops-stage="upgrade_click"');
     expect(html).toContain("https://ops.preps.in/v1/beacon");
@@ -40,11 +78,11 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(html).toContain("application/ld+json");
   });
 
-  it("serves /.well-known/mcp.json with CORS and all 7 Streamable HTTP server definitions", async () => {
+  it("serves /.well-known/mcp.json with CORS and all 8 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://pistack.preps.in/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
-    const body = (await res.json()) as { publisher: { name: string }; servers: Array<{ endpoint: string }> };
+    const body = (await res.json()) as { publisher: { name: string }; servers: Array<{ endpoint: string; registryName: string }> };
     expect(body.publisher.name).toBe("PiStack");
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearinvoice.preps.in/mcp",
@@ -54,7 +92,12 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       "https://clearsync.preps.in/mcp",
       "https://cbam.preps.in/mcp",
       "https://dpp.preps.in/mcp",
+      "https://dora.preps.in/mcp",
     ]);
+    expect(body.servers.map((s) => s.registryName)).toEqual(
+      ["clearinvoice-eu", "clearrecon", "agentready", "clearintake", "clearsync", "clearcbam", "cleardpp", "cleardora"]
+        .map((name) => `io.github.nsangwan/${name}`)
+    );
   });
 
   it("renders /mcp, /security, /support, /privacy, and /terms pages with aria-current navigation", async () => {
@@ -67,7 +110,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       if (path === "/mcp") {
         expect(html).toContain("https://dpp.preps.in/mcp");
         expect(html).toContain("https://cbam.preps.in/mcp");
-        expect(html).toContain("7 deterministic verification");
+        expect(html).toContain("io.github.nsangwan/cleardora");
+        expect(html).toContain("https://dora.preps.in/mcp");
+        expect(html).toContain("8 deterministic verification");
       }
     }
   });
@@ -78,6 +123,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.preps.in/mcp");
     expect(llmsText).toContain("ClearDPP");
+    expect(llmsText).toContain("Product Directory (27)");
+    expect(llmsText).toContain("io.github.nsangwan/cleardora");
+    expect(llmsText).toContain("https://dora.preps.in/dora-xbrl-csv-validator");
     expect(llmsText).toContain("https://dpp.preps.in/mcp");
     expect(llmsText).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
 
@@ -91,6 +139,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     const sitemapText = await sitemap.text();
     expect(sitemapText).toContain("<loc>https://pistack.preps.in/mcp</loc>");
     expect(sitemapText).toContain("<loc>https://pistack.preps.in/products/cleardpp</loc>");
+
+    expect(sitemapText).toContain("<loc>https://pistack.preps.in/products/cleardora</loc>");
+    expect(new Set(sitemapText.match(/<loc>https:\/\/pistack\.preps\.in\/products\/[^<]+/g)).size).toBe(27);
 
     const keyRes = await SELF.fetch("https://pistack.preps.in/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -109,9 +160,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       products: Array<{ slug: string; mcpUrl?: string }>;
       mcp_servers: Array<{ endpoint: string }>;
     };
-    expect(json.count).toBeGreaterThanOrEqual(21);
+    expect(json.count).toBe(27);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.preps.in/mcp")).toBe(true);
-    expect(json.mcp_servers).toHaveLength(7);
+    expect(json.mcp_servers).toHaveLength(8);
   });
 
   it("serves canonical /products/:slug detail pages including ClearDPP and returns 404 for unknown slugs", async () => {
@@ -141,6 +192,7 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       expect(home.status).toBe(200);
       const html = await home.text();
       expect(html).toContain(expectedTitle);
+      expect(html).toContain("verified Atlassian Marketplace Partner");
       expect(html).toContain("Runs on Atlassian");
       expect(html).toContain("$0.20 / user / month");
       expect(html).toContain("More deterministic tools by PiStack");
@@ -149,6 +201,8 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       expect(html).toContain("https://cbam.preps.in/cn-7318-fasteners-cbam-calculator");
       expect(html).toContain("https://agentready.preps.in/leaderboard");
       expect(html).toContain("https://clearrecon.preps.in/tally-vendor-reconciliation");
+      expect(html).toContain("https://dora.preps.in/dora-xbrl-csv-validator");
+      expect(html.match(/class="validator-card"/g)).toHaveLength(6);
       expect(html).toContain('data-ops-stage="real_run"');
 
       for (const sub of ["/privacy", "/eula", "/support", "/security", "/sitemap.xml"]) {

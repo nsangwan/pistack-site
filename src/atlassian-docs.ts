@@ -1,3 +1,5 @@
+export const ATLASSIAN_PARTNER_STATUS = "PiStack is a verified Atlassian Marketplace Partner.";
+
 export interface AtlassianSiteSpec {
   readonly host: string;
   readonly name: string;
