@@ -32,7 +32,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "Stripe / JSON to XRechnung 3.0",
     description:
       "Validate 41 EN 16931 rules (Mod-97 IBAN, BR-CO-*, Leitweg-ID) and emit compliant XRechnung / Peppol XML.",
-    url: "https://clearinvoice.preps.in/stripe-to-xrechnung",
+    url: "https://clearinvoice.pistacks.com/stripe-to-xrechnung",
     ctaLabel: "Launch E-Invoice Validator →",
   },
   {
@@ -42,7 +42,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "Battery Passport & GS1 QR Checker",
     description:
       "Verify 26 EU 2023/1542 rules, GS1 Digital Link Mod-10 GTIN URIs, and tiered JSON-LD battery passports.",
-    url: "https://dpp.preps.in/eu-battery-passport-qr-checker",
+    url: "https://dpp.pistacks.com/eu-battery-passport-qr-checker",
     ctaLabel: "Check Battery QR & Passport →",
   },
   {
@@ -52,7 +52,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "CN 7318 Fasteners CBAM Calculator",
     description:
       "Check EU EORI, 8-digit CN commodity codes, and embedded tCO2e/t emissions across 22 rules before XML export.",
-    url: "https://cbam.preps.in/cn-7318-fasteners-cbam-calculator",
+    url: "https://cbam.pistacks.com/cn-7318-fasteners-cbam-calculator",
     ctaLabel: "Launch CBAM Calculator →",
   },
   {
@@ -62,7 +62,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "B2B Agent-Readiness Leaderboard",
     description:
       "Compare 28+ B2B SaaS domains across llms.txt, /.well-known/mcp.json, JSON-LD, and AI crawler directives.",
-    url: "https://agentready.preps.in/leaderboard",
+    url: "https://agentready.pistacks.com/leaderboard",
     ctaLabel: "Open Live Benchmark →",
   },
   {
@@ -72,7 +72,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "Tally & Vendor Statement Reconciler",
     description:
       "Reconcile supplier statements penny-for-penny against Tally Cr/Dr, Xero, and QuickBooks ledgers.",
-    url: "https://clearrecon.preps.in/tally-vendor-reconciliation",
+    url: "https://clearrecon.pistacks.com/tally-vendor-reconciliation",
     ctaLabel: "Launch AP Reconciler →",
   },
   {
@@ -82,7 +82,7 @@ export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
     title: "Register of Information Validator",
     description:
       "Check your xBRL-CSV ZIP against 30 rules for the 15 DORA reporting templates.",
-    url: "https://dora.preps.in/dora-xbrl-csv-validator",
+    url: "https://dora.pistacks.com/dora-xbrl-csv-validator",
     ctaLabel: "Validate DORA Register →",
   },
 ];
@@ -96,7 +96,7 @@ function privateApifyActor(
     railLabel: "Apify 256 MB Data Pipelines",
     status: "Private · Cloud run verified",
     privatePreview: true,
-    primaryUrl: `https://pistack.preps.in/products/${actor.slug}`,
+    primaryUrl: `https://pistacks.com/products/${actor.slug}`,
     actionLabel: "View pipeline details",
     pricingSummary: "Pay-Per-Event · 256 MB",
   };
@@ -109,10 +109,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "finance",
     railLabel: "EU Compliance & Finance",
     status: "Live · Web + MCP API",
-    primaryUrl: "https://clearinvoice.preps.in",
+    primaryUrl: "https://clearinvoice.pistacks.com",
     actionLabel: "Open E-Invoice Compiler & Validator",
     checkoutUrl: "https://buy.polar.sh/polar_cl_niR49dFI5doEPhvP5dOo5JbJXBKqedBNQUBjt2HMhqL",
-    mcpUrl: "https://clearinvoice.preps.in/mcp",
+    mcpUrl: "https://clearinvoice.pistacks.com/mcp",
     pricingSummary: "Free 5/mo · Pro $49/mo",
     summary:
       "Maps messy Stripe, Shopify, and custom JSON invoices into EN 16931 fields, then emits compliant Peppol BIS 3.0 UBL 2.1 XML, German XRechnung 3.0 CII XML, and French Factur-X Hybrid PDF/A-3.",
@@ -125,10 +125,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "finance",
     railLabel: "EU Compliance & Finance",
     status: "Live · Web + Sheets + MCP",
-    primaryUrl: "https://clearrecon.preps.in",
+    primaryUrl: "https://clearrecon.pistacks.com",
     actionLabel: "Open 5-Pass AP Reconciler",
     checkoutUrl: "https://buy.polar.sh/polar_cl_0eh5MwZZx9fTGsSoGMgkKQVzDTNADz4HV7czv0lcTgz",
-    mcpUrl: "https://clearrecon.preps.in/mcp",
+    mcpUrl: "https://clearrecon.pistacks.com/mcp",
     pricingSummary: "Free 3/mo · Pro $49/mo",
     summary:
       "Extracts unstructured supplier statements and reconciles them penny-for-penny against Tally Prime (Cr/Dr), Xero, QuickBooks Online, Zoho Books, and Google Sheets ledgers.",
@@ -141,10 +141,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "finance",
     railLabel: "EU Compliance & Finance",
     status: "Live · Web + Supplier Portals + MCP",
-    primaryUrl: "https://cbam.preps.in",
+    primaryUrl: "https://cbam.pistacks.com",
     actionLabel: "Open EU CBAM Verifier & XML Compiler",
     checkoutUrl: "https://buy.polar.sh/polar_cl_0TLl45nKCyjbel3JcqTSnQq6nGcKSaMSOORO73leWmU",
-    mcpUrl: "https://cbam.preps.in/mcp",
+    mcpUrl: "https://cbam.pistacks.com/mcp",
     pricingSummary: "Free 2/mo · ClearCBAM Pro $149/mo",
     summary:
       "Extracts non-EU factory mill certificates and customs CSVs (steel, aluminum, CN 7318 fasteners, cement, hydrogen) into verified EU CBAM Registry XML declarations and zero-login supplier portals (/supplier/:token).",
@@ -157,10 +157,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "finance",
     railLabel: "EU Compliance & Finance",
     status: "Live · Web + GS1 QR + MCP",
-    primaryUrl: "https://dpp.preps.in",
+    primaryUrl: "https://dpp.pistacks.com",
     actionLabel: "Open EU Battery Passport Compiler",
-    checkoutUrl: "https://dpp.preps.in/pricing",
-    mcpUrl: "https://dpp.preps.in/mcp",
+    checkoutUrl: "https://dpp.pistacks.com/pricing",
+    mcpUrl: "https://dpp.pistacks.com/mcp",
     pricingSummary: "Free 2/mo · ClearDPP Pro $99/mo",
     summary:
       "Compiles EV, LMT/e-bike, and >2 kWh industrial battery specifications (Regulation (EU) 2023/1542 Article 77) into GS1 Digital Link QR codes, 3-tier W3C JSON-LD passports, EU DPP Registry drafts, and zero-login supplier portals (/supplier/:token).",
@@ -173,10 +173,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "agents",
     railLabel: "AI Agent & MCP Readiness",
     status: "Live · Web + MCP API",
-    primaryUrl: "https://agentready.preps.in",
+    primaryUrl: "https://agentready.pistacks.com",
     actionLabel: "Run Live Domain Agent-Readiness Audit",
     checkoutUrl: "https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps",
-    mcpUrl: "https://agentready.preps.in/mcp",
+    mcpUrl: "https://agentready.pistacks.com/mcp",
     pricingSummary: "Free Scan · AgentReady Pro $99/mo",
     summary:
       "Audits B2B websites, documentation portals, and APIs for AI-agent discoverability and compiles ready-to-deploy llms.txt, /.well-known/mcp.json, JSON-LD, and AI robots.txt bundles.",
@@ -189,7 +189,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "monday",
     railLabel: "monday.com & Shopify",
     status: "Live · Submitted to monday.com Marketplace",
-    primaryUrl: "https://clearapprove.preps.in",
+    primaryUrl: "https://clearapprove.pistacks.com",
     actionLabel: "Inspect Approval Studio & Rule Compiler",
     pricingSummary: "Free <=3 seats · $19-$79/mo",
     summary:
@@ -203,10 +203,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "monday",
     railLabel: "monday.com & Shopify",
     status: "Live · Web + monday.com + MCP",
-    primaryUrl: "https://clearintake.preps.in",
+    primaryUrl: "https://clearintake.pistacks.com",
     actionLabel: "Open Client Document Verification Studio",
     checkoutUrl: "https://buy.polar.sh/polar_cl_mJ5YtqOeCwqaTJnhyWhUU8ytjw4eSZmUc1Yil2IARYc",
-    mcpUrl: "https://clearintake.preps.in/mcp",
+    mcpUrl: "https://clearintake.pistacks.com/mcp",
     pricingSummary: "Free 5 portals · Pro $49/mo",
     summary:
       "Generates HMAC-signed, zero-login client upload portals (/p/:token) that validate tax, identity, and banking documents at the exact moment an external client drops a file.",
@@ -219,7 +219,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "monday",
     railLabel: "monday.com & Shopify",
     status: "Live · monday.com App",
-    primaryUrl: "https://clearcast.preps.in",
+    primaryUrl: "https://clearcast.pistacks.com",
     actionLabel: "Inspect Cross-Board Formula Compiler",
     pricingSummary: "Free <=3 seats · $19-$79/mo",
     summary:
@@ -233,10 +233,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "monday",
     railLabel: "monday.com & Shopify",
     status: "Live · Web + Shopify + monday + MCP",
-    primaryUrl: "https://clearsync.preps.in",
+    primaryUrl: "https://clearsync.pistacks.com",
     actionLabel: "Open 5,000-Row Catalog & Board Normalizer",
     checkoutUrl: "https://buy.polar.sh/polar_cl_2PccnLS0X1AW8d6YNxXfngaRg2EQoUz1FCln132JtFh",
-    mcpUrl: "https://clearsync.preps.in/mcp",
+    mcpUrl: "https://clearsync.pistacks.com/mcp",
     pricingSummary: "Free 250 rows · Pro $39/mo",
     summary:
       "Compiles drifted supplier CSV/spreadsheet headers from 25 sample rows into reusable SKU-deduplicated upsert pipelines for Shopify productSet JSONL/CSV and monday.com boards.",
@@ -249,7 +249,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Marketplace Review · ECOHELP-196377",
-    primaryUrl: "https://clearexport.preps.in",
+    primaryUrl: "https://clearexport.pistacks.com",
     actionLabel: "Read Jira Export Documentation",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -263,7 +263,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "v3.0.0 Built · @forge/llm Verified",
-    primaryUrl: "https://clearsearch.preps.in",
+    primaryUrl: "https://clearsearch.pistacks.com",
     actionLabel: "Read Confluence CQL Search Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -277,7 +277,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Built · @forge/llm Verified",
-    primaryUrl: "https://clearscript.preps.in",
+    primaryUrl: "https://clearscript.pistacks.com",
     actionLabel: "Read Jira Expression Compiler Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -291,7 +291,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Built & Tested · Zero-Egress",
-    primaryUrl: "https://clearmark.preps.in",
+    primaryUrl: "https://clearmark.pistacks.com",
     actionLabel: "Read Confluence Markdown Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -305,7 +305,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Built & Tested · Zero-Egress",
-    primaryUrl: "https://cleartest.preps.in",
+    primaryUrl: "https://cleartest.pistacks.com",
     actionLabel: "Read Jira QA & CI Report Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -319,7 +319,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Built & Tested · Zero-Egress",
-    primaryUrl: "https://clearbudget.preps.in",
+    primaryUrl: "https://clearbudget.pistacks.com",
     actionLabel: "Read Jira Budget & Burn Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -333,7 +333,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "atlassian",
     railLabel: "Atlassian Forge (Runs on Atlassian)",
     status: "Built & Tested · Zero-Egress",
-    primaryUrl: "https://clearlabels.preps.in",
+    primaryUrl: "https://clearlabels.pistacks.com",
     actionLabel: "Read Confluence Label Hygiene Docs",
     pricingSummary: "Free <=10u · $0.50-$0.02/u",
     summary:
@@ -448,9 +448,9 @@ export const PRODUCTS: readonly ProductEntry[] = [
     rail: "finance",
     railLabel: "EU Compliance & Finance",
     status: "Live · Web + MCP",
-    primaryUrl: "https://dora.preps.in",
+    primaryUrl: "https://dora.pistacks.com",
     actionLabel: "Open DORA Register Compiler",
-    mcpUrl: "https://dora.preps.in/mcp",
+    mcpUrl: "https://dora.pistacks.com/mcp",
     pricingSummary: "ClearDORA Pro $149/mo",
     summary:
       "Compile the EU DORA Register of Information into a 15-template xBRL-CSV ZIP. Collect ICT vendor data through the /supplier/:token portal and find national reporting guidance in the NCA hubs.",
@@ -465,8 +465,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/clearinvoice-eu",
     name: "ClearInvoice EU MCP Server",
     transport: "streamable-http",
-    endpoint: "https://clearinvoice.preps.in/mcp",
-    discovery: "https://clearinvoice.preps.in/.well-known/mcp.json",
+    endpoint: "https://clearinvoice.pistacks.com/mcp",
+    discovery: "https://clearinvoice.pistacks.com/.well-known/mcp.json",
     purpose:
       "Validate EN 16931 invoices (41 deterministic rules including Mod-97 IBAN and German Leitweg-ID) and compile Stripe/Shopify/JSON payloads into Peppol UBL 2.1, XRechnung 3.0 CII, or Factur-X Hybrid PDF/A-3.",
   },
@@ -475,8 +475,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/clearrecon",
     name: "ClearRecon AP Reconciliation MCP Server",
     transport: "streamable-http",
-    endpoint: "https://clearrecon.preps.in/mcp",
-    discovery: "https://clearrecon.preps.in/.well-known/mcp.json",
+    endpoint: "https://clearrecon.pistacks.com/mcp",
+    discovery: "https://clearrecon.pistacks.com/.well-known/mcp.json",
     purpose:
       "Run 5-pass integer-cent supplier statement vs. AP ledger reconciliation (Tally, Xero, QuickBooks, CSV) and generate structured discrepancy summaries directly from Claude, Cursor, or financial agents.",
   },
@@ -485,8 +485,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/agentready",
     name: "AgentReady Domain & MCP Readiness Server",
     transport: "streamable-http",
-    endpoint: "https://agentready.preps.in/mcp",
-    discovery: "https://agentready.preps.in/.well-known/mcp.json",
+    endpoint: "https://agentready.pistacks.com/mcp",
+    discovery: "https://agentready.pistacks.com/.well-known/mcp.json",
     purpose:
       "Audit any B2B domain for AI-agent discoverability (llms.txt, /.well-known/mcp.json, JSON-LD, robots.txt AI crawler rules) and compile verified agent-readiness artifacts.",
   },
@@ -495,8 +495,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/clearintake",
     name: "ClearIntake Document Checksum Verifier MCP Server",
     transport: "streamable-http",
-    endpoint: "https://clearintake.preps.in/mcp",
-    discovery: "https://clearintake.preps.in/.well-known/mcp.json",
+    endpoint: "https://clearintake.pistacks.com/mcp",
+    discovery: "https://clearintake.pistacks.com/.well-known/mcp.json",
     purpose:
       "Deterministically validate Indian Mod-36 GSTIN, PAN structure, US EIN, EU VAT prefixes, ISO 13616 Mod-97 IBANs, and contiguous multi-month bank statement date ranges.",
   },
@@ -505,8 +505,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/clearsync",
     name: "ClearSync Catalog & Board Normalizer MCP Server",
     transport: "streamable-http",
-    endpoint: "https://clearsync.preps.in/mcp",
-    discovery: "https://clearsync.preps.in/.well-known/mcp.json",
+    endpoint: "https://clearsync.pistacks.com/mcp",
+    discovery: "https://clearsync.pistacks.com/.well-known/mcp.json",
     purpose:
       "Compile drifted supplier CSV/spreadsheet headers into deterministic 5,000-row SKU-deduplicated upsert pipelines for Shopify productSet JSONL/CSV and monday.com boards.",
   },
@@ -515,8 +515,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/clearcbam",
     name: "ClearCBAM EU Carbon Border & CN-Code MCP Server",
     transport: "streamable-http",
-    endpoint: "https://cbam.preps.in/mcp",
-    discovery: "https://cbam.preps.in/.well-known/mcp.json",
+    endpoint: "https://cbam.pistacks.com/mcp",
+    discovery: "https://cbam.pistacks.com/.well-known/mcp.json",
     purpose:
       "Validate EU EORI & Annex I 8-digit CN commodity rules, verify specific embedded direct/indirect tCO2e emissions, and compile EU CBAM Registry XML drafts.",
   },
@@ -525,8 +525,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/cleardpp",
     name: "ClearDPP EU Battery Passport MCP Server",
     transport: "streamable-http",
-    endpoint: "https://dpp.preps.in/mcp",
-    discovery: "https://dpp.preps.in/.well-known/mcp.json",
+    endpoint: "https://dpp.pistacks.com/mcp",
+    discovery: "https://dpp.pistacks.com/.well-known/mcp.json",
     purpose:
       "Run 26 deterministic Regulation (EU) 2023/1542 battery passport checks, validate GS1 Digital Link QR URIs & Mod-10 GTINs, check Article 77 scope/CN codes, and compile tiered JSON-LD passports.",
   },
@@ -535,8 +535,8 @@ export const MCP_SERVERS = [
     registryName: "io.github.nsangwan/cleardora",
     name: "ClearDORA EU Register of Information MCP Server",
     transport: "streamable-http",
-    endpoint: "https://dora.preps.in/mcp",
-    discovery: "https://dora.preps.in/.well-known/mcp.json",
+    endpoint: "https://dora.pistacks.com/mcp",
+    discovery: "https://dora.pistacks.com/.well-known/mcp.json",
     purpose:
       "Run 30 checks on the EU DORA Register of Information and compile all 15 EBA Framework 4.0 templates into an xBRL-CSV ZIP.",
   },

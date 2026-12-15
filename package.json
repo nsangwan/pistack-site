@@ -2,7 +2,7 @@
   "name": "pistack-site",
   "version": "1.0.0",
   "private": true,
-  "description": "PiStack Official B2B AI-Compiled Workflow Suite Hub, MCP Catalog & Security Portal (pistack.preps.in)",
+  "description": "PiStack Official B2B AI-Compiled Workflow Suite Hub, MCP Catalog & Security Portal (pistacks.com)",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

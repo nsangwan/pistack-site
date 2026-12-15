@@ -5,7 +5,8 @@
   "compatibility_date": "2026-12-13",
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "observability": {
     "enabled": true,
@@ -14,8 +15,8 @@
     }
   },
   "vars": {
-    "SITE_ORIGIN": "https://pistack.preps.in",
-    "SUPPORT_EMAIL": "hello@preps.in",
+    "SITE_ORIGIN": "https://pistacks.com",
+    "SUPPORT_EMAIL": "hello@pistacks.com",
     "INDEXNOW_KEY": "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c"
   }
 }

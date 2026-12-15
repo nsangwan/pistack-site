@@ -17,7 +17,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "SAMEORIGIN",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://ops.preps.in; connect-src 'self' https://ops.preps.in; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://ops.pistacks.com; connect-src 'self' https://ops.pistacks.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
 };
 
 function htmlResponse(html: string, status = 200): Response {
@@ -602,7 +602,7 @@ function renderLayout(opts: {
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <div>PiStack Software · Verified B2B Workflow Plumbing · Contact <a href="mailto:hello@preps.in">hello@preps.in</a></div>
+      <div>PiStack Software · Verified B2B Workflow Plumbing · Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
       <div class="footer-links">
         <a href="/mcp">MCP Registry</a>
         <a href="/security">Security &amp; Verifiers</a>
@@ -610,7 +610,7 @@ function renderLayout(opts: {
         <a href="/terms">Terms of Service</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/sitemap.xml">Sitemap</a>
-        <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistack.preps.in">Flag broken link or doc issue — notifies PiStack engineering</button>
+        <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistacks.com">Flag broken link or doc issue — notifies PiStack engineering</button>
       </div>
     </div>
   </footer>
@@ -648,10 +648,10 @@ function renderLayout(opts: {
         return { get activated() { return activated; } };
       };
 
-      const BEACON_URL = 'https://ops.preps.in/v1/beacon';
+      const BEACON_URL = 'https://ops.pistacks.com/v1/beacon';
       const sent = new Set();
       function emitBeacon(stage, context) {
-        const host = location.hostname || 'pistack.preps.in';
+        const host = location.hostname || 'pistacks.com';
         const fullContext = (host + ':' + context).slice(0, 240);
         const key = stage + '::' + fullContext;
         if (sent.has(key)) return;
@@ -702,7 +702,7 @@ function renderLayout(opts: {
       });
     })();
   </script>
-  <script defer src="https://ops.preps.in/beacon.js" data-app="pistack-site"></script>
+  <script defer src="https://ops.pistacks.com/beacon.js" data-app="pistack-site"></script>
 </body>
 </html>`;
 }
@@ -930,7 +930,7 @@ function renderHomePage(origin: string): string {
         name: "PiStack",
         url: origin,
         logo: `${origin}/logo.png`,
-        email: "hello@preps.in",
+        email: "hello@pistacks.com",
         description:
           "Self-serve B2B AI-compiled and deterministically verified workflow utilities across EU DORA, EU E-Invoicing, AP Reconciliation, monday.com, Shopify, Atlassian Forge, and Apify.",
       },
@@ -1073,7 +1073,7 @@ function renderSecurityPage(origin: string): string {
     <h2>3. Edge Isolation &amp; Tamper-Evident Ledgers</h2>
     <p>PiStack web and monday.com services execute on Cloudflare Workers with tenant-isolated SQLite Durable Objects, HMAC-SHA256 webhook verification, and chained SHA-256 audit records. Card processing and global VAT/GST collection are handled exclusively by PCI-DSS Level 1 Merchants of Record (Polar.sh / Stripe, Atlassian Marketplace, and monday.com Marketplace).</p>
     <h2>4. Vulnerability Disclosure</h2>
-    <p>Report security questions or vulnerability disclosures directly to <a href="mailto:hello@preps.in">hello@preps.in</a>. We acknowledge security reports within 24 hours.</p>
+    <p>Report security questions or vulnerability disclosures directly to <a href="mailto:hello@pistacks.com">hello@pistacks.com</a>. We acknowledge security reports within 24 hours.</p>
   </div>`;
 
   return renderLayout({
@@ -1093,7 +1093,7 @@ function renderSupportPage(origin: string): string {
     <p>PiStack provides direct engineering support for all web, MCP, monday.com, Shopify, Atlassian Forge, and Apify utilities — with no tier-1 ticket scripts.</p>
     <h2>Contact Channels</h2>
     <ul>
-      <li><strong>Email Support:</strong> <a href="mailto:hello@preps.in">hello@preps.in</a> (monitored daily; target response within 1 business day for Pro &amp; Marketplace subscribers).</li>
+      <li><strong>Email Support:</strong> <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> (monitored daily; target response within 1 business day for Pro &amp; Marketplace subscribers).</li>
       <li><strong>Include for fastest resolution:</strong> Product name, workspace URL or App ID, and any deterministic verifier error code or dry-run diff output.</li>
     </ul>
     <h2>Self-Serve Subscription Management</h2>
@@ -1116,13 +1116,13 @@ function renderSupportPage(origin: string): string {
 function renderPrivacyPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@preps.in">hello@preps.in</a>)</p>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>Data We Process</h2>
     <p>PiStack processes only the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
     <h2>No Training on Customer Data</h2>
     <p>Customer documents, invoices, financial ledgers, and board items are never sold, shared with advertisers, or used to train foundation models. Atlassian Forge apps execute strictly inside Atlassian's cloud infrastructure with zero external egress.</p>
     <h2>Data Retention &amp; Deletion</h2>
-    <p>Stateless validation and compilation endpoints process payloads in memory without storing raw financial documents. Workspace configuration, learned vendor tolerances, and audit ledgers can be exported or permanently deleted on request via <a href="mailto:hello@preps.in">hello@preps.in</a>.</p>
+    <p>Stateless validation and compilation endpoints process payloads in memory without storing raw financial documents. Workspace configuration, learned vendor tolerances, and audit ledgers can be exported or permanently deleted on request via <a href="mailto:hello@pistacks.com">hello@pistacks.com</a>.</p>
   </div>`;
 
   return renderLayout({
@@ -1138,13 +1138,13 @@ function renderPrivacyPage(origin: string): string {
 function renderTermsPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Terms of Service</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@preps.in">hello@preps.in</a>)</p>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>1. License &amp; Permitted Use</h2>
     <p>PiStack grants subscribing organizations and free-tier evaluators a non-exclusive, revocable license to access our web applications, MCP endpoints, and marketplace integrations for lawful B2B operational workflows.</p>
     <h2>2. Deterministic Previews &amp; Customer Responsibility</h2>
     <p>While PiStack utilities run deterministic syntax, checksum, and mathematical verifiers before emitting outputs, customers remain responsible for reviewing Before/After dry-run previews and ensuring tax, regulatory, and accounting filings match their jurisdiction's legal requirements.</p>
     <h2>3. Subscriptions, Renewals &amp; Refunds</h2>
-    <p>Paid subscriptions renew monthly or annually through our authorized Merchants of Record (Polar.sh, Atlassian Marketplace, or monday.com Marketplace) and may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@preps.in">hello@preps.in</a> within 14 days of an initial charge if a utility fails to perform as documented.</p>
+    <p>Paid subscriptions renew monthly or annually through our authorized Merchants of Record (Polar.sh, Atlassian Marketplace, or monday.com Marketplace) and may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> within 14 days of an initial charge if a utility fails to perform as documented.</p>
   </div>`;
 
   return renderLayout({
@@ -1165,7 +1165,7 @@ function renderLlmsTxt(origin: string): string {
     "",
     `Canonical Hub: ${origin}/`,
     `MCP Registry JSON: ${origin}/.well-known/mcp.json`,
-    "Support: mailto:hello@preps.in",
+    "Support: mailto:hello@pistacks.com",
     "",
     `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
     ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}) (Official MCP Registry: ${s.registryName}): ${s.purpose}`),
@@ -1272,12 +1272,12 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
           <li><strong>1,001 – 2,500 users:</strong> $0.08 / user / month</li>
           <li><strong>2,501+ users:</strong> $0.02 / user / month</li>
         </ul>
-        <p>Need assistance or an enterprise security questionnaire? Contact <a href="mailto:hello@preps.in">hello@preps.in</a>.</p>
+        <p>Need assistance or an enterprise security questionnaire? Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a>.</p>
       </div>
     </section>
     <section class="block" id="more-pistack-tools" aria-labelledby="more-pistack-tools-heading">
       <h2 id="more-pistack-tools-heading">More deterministic tools by PiStack</h2>
-      <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="https://pistack.preps.in">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistack.preps.in/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
+      <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="https://pistacks.com">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistacks.com/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
       ${renderLiveValidatorGrid("atlassian-docs")}
     </section>
   `;
@@ -1294,10 +1294,24 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
   );
 }
 
+const REDIRECT_HOSTS = new Map([
+  ["www.pistacks.com", "pistacks.com"],
+  ["pistack.preps.in", "pistacks.com"],
+  ["clearmark.preps.in", "clearmark.pistacks.com"],
+  ["cleartest.preps.in", "cleartest.pistacks.com"],
+  ["clearbudget.preps.in", "clearbudget.pistacks.com"],
+  ["clearlabels.preps.in", "clearlabels.pistacks.com"],
+]);
+
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     try {
+      const targetHost = REDIRECT_HOSTS.get(url.hostname);
+      if (targetHost) {
+        return Response.redirect(`https://${targetHost}${url.pathname}${url.search}`, 301);
+      }
+
       const atlassianSpec = ATLASSIAN_HOST_SITES[url.hostname];
       if (atlassianSpec) {
         const hostRes = renderAtlassianHostPage(atlassianSpec, url.pathname);
@@ -1305,7 +1319,7 @@ export default {
           return hostRes;
         }
       }
-      const origin = env.SITE_ORIGIN || "https://pistack.preps.in";
+      const origin = env.SITE_ORIGIN || "https://pistacks.com";
       const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
 
       if (request.method === "OPTIONS") {
@@ -1337,7 +1351,7 @@ export default {
           publisher: {
             name: "PiStack",
             url: origin,
-            support_email: env.SUPPORT_EMAIL || "hello@preps.in",
+            support_email: env.SUPPORT_EMAIL || "hello@pistacks.com",
             logo: `${origin}/logo.png`,
           },
           servers: MCP_SERVERS,
@@ -1385,7 +1399,7 @@ export default {
       return htmlResponse(
         renderLayout({
           title: "Page Not Found — PiStack",
-          description: "The requested page does not exist on pistack.preps.in.",
+          description: "The requested page does not exist on pistacks.com.",
           canonicalPath: url.pathname,
           currentNav: "home",
           origin,
@@ -1407,7 +1421,7 @@ export default {
         return jsonResponse({ ok: false, error: "INTERNAL_SERVER_ERROR", message: "Unexpected error rendering request." }, 500);
       }
       return htmlResponse(
-        `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Temporary Server Error — PiStack</title></head><body><main style="font-family:sans-serif;max-width:42rem;margin:3rem auto;padding:0 1rem;"><h1>Temporary server error</h1><p>PiStack operations telemetry recorded this fault automatically. Please retry or return to <a href="/">pistack.preps.in</a>.</p></main></body></html>`,
+        `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Temporary Server Error — PiStack</title></head><body><main style="font-family:sans-serif;max-width:42rem;margin:3rem auto;padding:0 1rem;"><h1>Temporary server error</h1><p>PiStack operations telemetry recorded this fault automatically. Please retry or return to <a href="/">pistacks.com</a>.</p></main></body></html>`,
         500
       );
     }

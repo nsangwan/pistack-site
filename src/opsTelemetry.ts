@@ -1,4 +1,4 @@
-export const OPS_INGEST_URL = "https://ops.preps.in/v1/ingest";
+export const OPS_INGEST_URL = "https://ops.pistacks.com/v1/ingest";
 export const OPS_APP = "pistack-site";
 export const SENTRY_DSN =
   "https://b3fd1dcd26cddf9f902c90889f5a3044@o4511750465650688.ingest.de.sentry.io/4512593907089488";
@@ -119,7 +119,7 @@ async function reportSentryEvent(
     timestamp: nowIso,
     platform: "javascript",
     environment: "production",
-    server_name: "pistack.preps.in",
+    server_name: "pistacks.com",
     transaction: event.route,
     sdk: { name: "pistack.workers.envelope", version: "1.0.0" },
     ...(request

@@ -12,8 +12,8 @@ export interface AtlassianSiteSpec {
 }
 
 export const ATLASSIAN_HOST_SITES: Record<string, AtlassianSiteSpec> = {
-  "clearmark.preps.in": {
-    host: "clearmark.preps.in",
+  "clearmark.pistacks.com": {
+    host: "clearmark.pistacks.com",
     name: "ClearMark for Confluence",
     product: "Confluence Cloud",
     headline: "Bulk Markdown & ZIP Import, Split-Pane GFM Editor, and Native Markdown Macros for Confluence Cloud.",
@@ -44,8 +44,8 @@ export const ATLASSIAN_HOST_SITES: Record<string, AtlassianSiteSpec> = {
     ],
     scopes: ["read:page:confluence", "write:page:confluence", "read:space:confluence", "storage:app"],
   },
-  "cleartest.preps.in": {
-    host: "cleartest.preps.in",
+  "cleartest.pistacks.com": {
+    host: "cleartest.pistacks.com",
     name: "ClearTest for Jira",
     product: "Jira Cloud",
     headline: "Lightweight Test Cases, Execution Runs, JUnit/Playwright CI Report Import, and Release Traceability for Jira Cloud.",
@@ -76,8 +76,8 @@ export const ATLASSIAN_HOST_SITES: Record<string, AtlassianSiteSpec> = {
     ],
     scopes: ["read:jira-work", "write:jira-work", "storage:app"],
   },
-  "clearbudget.preps.in": {
-    host: "clearbudget.preps.in",
+  "clearbudget.pistacks.com": {
+    host: "clearbudget.pistacks.com",
     name: "ClearBudget for Jira",
     product: "Jira Cloud",
     headline: "Real-Time Project Cost Tracking, Role Rate Cards, Fixed Expenses, and Burn-Rate Forecasting off Native Jira Worklogs.",
@@ -108,8 +108,8 @@ export const ATLASSIAN_HOST_SITES: Record<string, AtlassianSiteSpec> = {
     ],
     scopes: ["read:jira-work", "read:jira-user", "storage:app"],
   },
-  "clearlabels.preps.in": {
-    host: "clearlabels.preps.in",
+  "clearlabels.pistacks.com": {
+    host: "clearlabels.pistacks.com",
     name: "ClearLabels for Confluence",
     product: "Confluence Cloud",
     headline: "Bulk Label Rename, Merge, Typo Hygiene, Dry-Run CQL Previews, and One-Click Undo for Confluence Cloud.",
