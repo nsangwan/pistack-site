@@ -13,6 +13,69 @@ export interface ProductEntry {
   readonly verifierDetail: string;
 }
 
+export interface LiveValidatorEntry {
+  readonly slug: string;
+  readonly product: string;
+  readonly badge: string;
+  readonly title: string;
+  readonly description: string;
+  readonly url: string;
+  readonly ctaLabel: string;
+}
+
+export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
+  {
+    slug: "clearinvoice-eu",
+    product: "ClearInvoice EU",
+    badge: "Jan 1, 2027 · German E-Rechnung",
+    title: "Stripe / JSON to XRechnung 3.0",
+    description:
+      "Validate 41 EN 16931 rules (Mod-97 IBAN, BR-CO-*, Leitweg-ID) and emit compliant XRechnung / Peppol XML.",
+    url: "https://clearinvoice.preps.in/stripe-to-xrechnung",
+    ctaLabel: "Launch E-Invoice Validator →",
+  },
+  {
+    slug: "cleardpp",
+    product: "ClearDPP",
+    badge: "Feb 18, 2027 · EU Battery Passport",
+    title: "Battery Passport & GS1 QR Checker",
+    description:
+      "Verify 26 EU 2023/1542 rules, GS1 Digital Link Mod-10 GTIN URIs, and tiered JSON-LD battery passports.",
+    url: "https://dpp.preps.in/eu-battery-passport-qr-checker",
+    ctaLabel: "Check Battery QR & Passport →",
+  },
+  {
+    slug: "clearcbam",
+    product: "ClearCBAM",
+    badge: "EU CBAM Emissions XML",
+    title: "CN 7318 Fasteners CBAM Calculator",
+    description:
+      "Check EU EORI, 8-digit CN commodity codes, and embedded tCO2e/t emissions across 22 rules before XML export.",
+    url: "https://cbam.preps.in/cn-7318-fasteners-cbam-calculator",
+    ctaLabel: "Launch CBAM Calculator →",
+  },
+  {
+    slug: "agentready",
+    product: "AgentReady",
+    badge: "28+ B2B SaaS Benchmark",
+    title: "B2B Agent-Readiness Leaderboard",
+    description:
+      "Compare 28+ B2B SaaS domains across llms.txt, /.well-known/mcp.json, JSON-LD, and AI crawler directives.",
+    url: "https://agentready.preps.in/leaderboard",
+    ctaLabel: "Open Live Benchmark →",
+  },
+  {
+    slug: "clearrecon",
+    product: "ClearRecon",
+    badge: "5-Pass AP Reconciliation",
+    title: "Tally & Vendor Statement Reconciler",
+    description:
+      "Reconcile supplier statements penny-for-penny against Tally Cr/Dr, Xero, and QuickBooks ledgers.",
+    url: "https://clearrecon.preps.in/tally-vendor-reconciliation",
+    ctaLabel: "Launch AP Reconciler →",
+  },
+];
+
 export const PRODUCTS: readonly ProductEntry[] = [
   {
     slug: "clearinvoice-eu",
@@ -61,6 +124,22 @@ export const PRODUCTS: readonly ProductEntry[] = [
       "Extracts non-EU factory mill certificates and customs CSVs (steel, aluminum, CN 7318 fasteners, cement, hydrogen) into verified EU CBAM Registry XML declarations and zero-login supplier portals (/supplier/:token).",
     verifierDetail:
       "22-rule deterministic CBAM verifier validates EU EORI syntax, Annex I 8-digit CN codes, tCO2e/t specific embedded emissions balance, and precursor estimation thresholds before XML emission.",
+  },
+  {
+    slug: "cleardpp",
+    name: "ClearDPP",
+    rail: "finance",
+    railLabel: "EU Compliance & Finance",
+    status: "Live · Web + GS1 QR + MCP",
+    primaryUrl: "https://dpp.preps.in",
+    actionLabel: "Open EU Battery Passport Compiler",
+    checkoutUrl: "https://dpp.preps.in/pricing",
+    mcpUrl: "https://dpp.preps.in/mcp",
+    pricingSummary: "Free 2/mo · ClearDPP Pro $99/mo",
+    summary:
+      "Compiles EV, LMT/e-bike, and >2 kWh industrial battery specifications (Regulation (EU) 2023/1542 Article 77) into GS1 Digital Link QR codes, 3-tier W3C JSON-LD passports, EU DPP Registry drafts, and zero-login supplier portals (/supplier/:token).",
+    verifierDetail:
+      "26-rule deterministic verifier checks GS1 Mod-10 GTIN check digits, ISO/IEC 18975 Digital Link syntax, EU EORI, 8-digit CN chemistry codes, Ah×V energy balance (±5%), lifecycle carbon shares, and Annex XIII recycled-content minimums.",
   },
   {
     slug: "agentready",
@@ -362,5 +441,14 @@ export const MCP_SERVERS = [
     discovery: "https://cbam.preps.in/.well-known/mcp.json",
     purpose:
       "Validate EU EORI & Annex I 8-digit CN commodity rules, verify specific embedded direct/indirect tCO2e emissions, and compile EU CBAM Registry XML drafts.",
+  },
+  {
+    id: "cleardpp-mcp",
+    name: "ClearDPP EU Battery Passport MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://dpp.preps.in/mcp",
+    discovery: "https://dpp.preps.in/.well-known/mcp.json",
+    purpose:
+      "Run 26 deterministic Regulation (EU) 2023/1542 battery passport checks, validate GS1 Digital Link QR URIs & Mod-10 GTINs, check Article 77 scope/CN codes, and compile tiered JSON-LD passports.",
   },
 ] as const;

@@ -1,5 +1,5 @@
 import { ATLASSIAN_HOST_SITES, type AtlassianSiteSpec } from "./atlassian-docs";
-import { MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
+import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
 function esc(value: string): string {
@@ -440,6 +440,118 @@ function renderLayout(opts: {
       table.matrix td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; }
       table.matrix td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; }
     }
+    .product-head h3 a {
+      text-decoration: none;
+    }
+    .product-head h3 a:hover {
+      text-decoration: underline;
+    }
+    .validator-strip {
+      margin-block-start: 1.65rem;
+      padding: 1.15rem 1.25rem;
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 14px;
+    }
+    .validator-strip-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem 1rem;
+      margin-block-end: 0.9rem;
+    }
+    .validator-strip-head h2 {
+      margin: 0;
+      font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+      letter-spacing: -0.02em;
+    }
+    .validator-strip-sub {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+    }
+    .validator-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12.25rem, 1fr));
+      gap: 0.8rem;
+    }
+    .validator-card {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.95rem 1rem;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 0.45rem;
+      transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+    }
+    .validator-card:has(a.card-link:hover) {
+      border-color: var(--ink);
+      background: var(--surface);
+      transform: translateY(-1px);
+    }
+    .validator-card:has(a.card-link:focus-visible) {
+      outline: 2.5px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .validator-badge {
+      justify-self: start;
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 0.16rem 0.48rem;
+      border-radius: 5px;
+      background: var(--signal);
+      color: var(--ink);
+    }
+    .validator-card h3 {
+      margin: 0;
+      font-size: 0.97rem;
+      line-height: 1.3;
+    }
+    .validator-card a.card-link {
+      text-decoration: none;
+    }
+    .validator-card a.card-link:focus-visible {
+      outline: none;
+    }
+    .validator-card a.card-link::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .validator-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+    .validator-cta {
+      margin-block-start: 0.2rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent-ink);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .validator-card { transition: none; }
+      .validator-card:has(a.card-link:hover) { transform: none; }
+    }
+    .breadcrumb {
+      font-size: 0.9rem;
+      margin: 0 0 1rem;
+      color: var(--ink-muted);
+    }
+    .product-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-block: 1.25rem 1.75rem;
+    }
     .prose {
       max-inline-size: 70ch;
       padding-block: 2.5rem;
@@ -502,24 +614,128 @@ function renderLayout(opts: {
       </div>
     </div>
   </footer>
+  <script id="pistack-outbound-telemetry">
+    (() => {
+      globalThis.fetchLater ??= function fetchLater(url, init = {}) {
+        let timeoutHandle;
+        let activated = false;
+        function sendNow() {
+          if (!(init.signal && init.signal.aborted)) {
+            if ((typeof Request !== 'undefined' && 'keepalive' in Request.prototype) || init.method !== 'POST' || init.headers) {
+              fetch(url, Object.assign({}, init, { keepalive: true })).catch(() => {});
+              activated = true;
+            } else {
+              activated = navigator.sendBeacon(url, init.body);
+            }
+          }
+          destroy();
+        }
+        function destroy() {
+          document.removeEventListener('visibilitychange', sendNow);
+          clearTimeout(timeoutHandle);
+        }
+        if (document.visibilityState === 'hidden') {
+          queueMicrotask(sendNow);
+        } else {
+          document.addEventListener('visibilitychange', sendNow);
+          if (typeof init.activateAfter === 'number' && init.activateAfter >= 0) {
+            timeoutHandle = setTimeout(sendNow, init.activateAfter);
+          }
+        }
+        if (init.signal) {
+          init.signal.addEventListener('abort', destroy);
+        }
+        return { get activated() { return activated; } };
+      };
+
+      const BEACON_URL = 'https://ops.preps.in/v1/beacon';
+      const sent = new Set();
+      function emitBeacon(stage, context) {
+        const host = location.hostname || 'pistack.preps.in';
+        const fullContext = (host + ':' + context).slice(0, 240);
+        const key = stage + '::' + fullContext;
+        if (sent.has(key)) return;
+        sent.add(key);
+        const body = JSON.stringify({
+          app: 'pistack-site',
+          kind: 'funnel',
+          stage,
+          route: location.pathname || '/',
+          context: fullContext,
+          referrer: document.referrer || '',
+        });
+        try {
+          globalThis.fetchLater(BEACON_URL, {
+            method: 'POST',
+            headers: { 'content-type': 'text/plain;charset=UTF-8' },
+            body,
+            activateAfter: 0,
+          });
+        } catch (_) {}
+      }
+
+      function handleInteraction(e) {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const el = target.closest('a,button');
+        if (!el) return;
+        const href = el.getAttribute('href') || '';
+        const explicitStage = el.getAttribute('data-ops-stage');
+        const isUpgrade =
+          explicitStage === 'upgrade_click' ||
+          href.includes('buy.polar.sh') ||
+          href.includes('/pricing') ||
+          el.hasAttribute('data-ops-upgrade');
+        if (isUpgrade) {
+          e.stopImmediatePropagation();
+          emitBeacon('upgrade_click', el.getAttribute('data-ops-context') || href.slice(0, 120));
+          return;
+        }
+        if (explicitStage === 'real_run') {
+          emitBeacon('real_run', el.getAttribute('data-ops-context') || href.slice(0, 120));
+        }
+      }
+
+      document.addEventListener('click', handleInteraction);
+      document.addEventListener('auxclick', (e) => {
+        if (e.button === 1) handleInteraction(e);
+      });
+    })();
+  </script>
   <script defer src="https://ops.preps.in/beacon.js" data-app="pistack-site"></script>
 </body>
 </html>`;
 }
 
-function renderProductCard(p: ProductEntry): string {
+function renderLiveValidatorGrid(contextScope: string): string {
+  const cards = LIVE_VALIDATORS.map(
+    (v) => `<article class="validator-card">
+      <span class="validator-badge">${esc(v.badge)}</span>
+      <h3><a class="card-link" href="${esc(v.url)}" data-ops-stage="real_run" data-ops-context="${esc(contextScope)}:validator:${esc(v.slug)}">${esc(v.product)} — ${esc(v.title)}</a></h3>
+      <p class="validator-desc">${esc(v.description)}</p>
+      <span class="validator-cta">${esc(v.ctaLabel)}</span>
+    </article>`
+  ).join("");
+  return `<div class="validator-grid">${cards}</div>`;
+}
+
+function renderUpgradeLink(p: ProductEntry): string {
+  if (!p.checkoutUrl) return "";
   const tierPart = p.pricingSummary.split("·").pop()?.trim() || "Pro";
+  const ctaVerb = p.checkoutUrl.includes("/pricing") ? "Activate" : "Subscribe";
   const ctaText = tierPart.toLowerCase().includes("pro")
-    ? `Subscribe (${tierPart})`
-    : `Subscribe Pro (${tierPart})`;
-  const upgradeBtn = p.checkoutUrl
-    ? `<a class="btn-signal" href="${esc(p.checkoutUrl)}">${esc(ctaText)}</a>`
-    : `<span class="price-note">${esc(p.pricingSummary)}</span>`;
+    ? `${ctaVerb} (${tierPart})`
+    : `${ctaVerb} Pro (${tierPart})`;
+  return `<a class="btn-signal" href="${esc(p.checkoutUrl)}" data-ops-stage="upgrade_click" data-ops-context="pro:${esc(p.slug)}">${esc(ctaText)}</a>`;
+}
+
+function renderProductCard(p: ProductEntry): string {
+  const upgradeBtn = renderUpgradeLink(p) || `<span class="price-note">${esc(p.pricingSummary)}</span>`;
 
   return `<article class="product-item" id="product-${esc(p.slug)}">
     <div>
       <div class="product-head">
-        <h3>${esc(p.name)}</h3>
+        <h3><a href="/products/${esc(p.slug)}">${esc(p.name)}</a></h3>
         <span class="status-pill">${esc(p.status)}</span>
       </div>
       <p class="product-summary">${esc(p.summary)}</p>
@@ -537,7 +753,7 @@ function renderHomePage(origin: string): string {
     { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
     {
       id: "finance",
-      label: "EU E-Invoicing & AP Recon",
+      label: "EU Compliance, DPP & AP Recon",
       filter: "finance",
     },
     {
@@ -593,7 +809,14 @@ function renderHomePage(origin: string): string {
   const mainHtml = `
     <section class="hero">
       <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
-      <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
+      <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
+      <div class="validator-strip" aria-labelledby="validator-strip-heading">
+        <div class="validator-strip-head">
+          <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
+          <p class="validator-strip-sub">No signup required · Instant deterministic verification against live EU &amp; agent schemas</p>
+        </div>
+        ${renderLiveValidatorGrid("hub")}
+      </div>
       <div class="arch-strip">
         <div class="arch-step">
           <h2>
@@ -728,8 +951,63 @@ function renderHomePage(origin: string): string {
   return renderLayout({
     title: "PiStack — AI-Compiled, Deterministically Verified B2B Workflow Utilities",
     description:
-      "Self-serve B2B workflow plumbing utilities for EN 16931 EU E-Invoicing, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
+      "Self-serve B2B workflow plumbing utilities for EN 16931 EU E-Invoicing, Regulation (EU) 2023/1542 Battery Passports (ClearDPP), EU CBAM, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
     canonicalPath: "/",
+    currentNav: "home",
+    origin,
+    jsonLd,
+    mainHtml,
+  });
+}
+
+function renderProductPage(product: ProductEntry, origin: string): string {
+  const validator = LIVE_VALIDATORS.find((v) => v.slug === product.slug);
+  const validatorBtn = validator
+    ? `<a class="btn-primary" href="${esc(validator.url)}" data-ops-stage="real_run" data-ops-context="product-page:validator:${esc(validator.slug)}">${esc(validator.ctaLabel)}</a>`
+    : "";
+  const upgradeBtn = renderUpgradeLink(product);
+  const mcpSection = product.mcpUrl
+    ? `<h2>Streamable HTTP MCP Endpoint</h2>
+       <p>Connect Claude, Cursor, Windsurf, or automated agents directly to ${esc(product.name)} via <code>${esc(product.mcpUrl)}</code> (see the full <a href="/mcp">PiStack MCP Registry</a>).</p>`
+    : "";
+
+  const mainHtml = `<div class="prose">
+    <p class="breadcrumb"><a href="/">← Back to PiStack Workflow Suite</a> · ${esc(product.railLabel)}</p>
+    <div class="product-head">
+      <h1>${esc(product.name)}</h1>
+      <span class="status-pill">${esc(product.status)}</span>
+    </div>
+    <p class="lead" style="margin-block: 0.75rem 1rem;">${esc(product.summary)}</p>
+    <div class="verifier-box"><strong>Deterministic verifier guarantee:</strong> ${esc(product.verifierDetail)}</div>
+    <div class="product-detail-actions">
+      <a class="btn-primary" href="${esc(product.primaryUrl)}">${esc(product.actionLabel)}</a>
+      ${validatorBtn}
+      ${upgradeBtn}
+    </div>
+    <h2>Pricing &amp; Allowance</h2>
+    <p><strong>${esc(product.pricingSummary)}</strong></p>
+    ${mcpSection}
+  </div>`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: product.name,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    url: product.primaryUrl,
+    description: product.summary,
+    provider: {
+      "@type": "Organization",
+      name: "PiStack",
+      url: origin,
+    },
+  };
+
+  return renderLayout({
+    title: `${product.name} — Deterministic Verifier & Pricing | PiStack`,
+    description: `${product.summary} ${product.verifierDetail}`,
+    canonicalPath: `/products/${product.slug}`,
     currentNav: "home",
     origin,
     jsonLd,
@@ -751,43 +1029,30 @@ function renderMcpPage(origin: string): string {
     </article>`
   ).join("");
 
+  const mcpConfigJson = JSON.stringify(
+    {
+      mcpServers: Object.fromEntries(
+        MCP_SERVERS.map((s) => [s.id.replace(/-mcp$/, ""), { type: "http", url: s.endpoint }])
+      ),
+    },
+    null,
+    2
+  );
+
   const mainHtml = `<div class="prose">
     <h1>Model Context Protocol (MCP) Servers</h1>
-    <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial agents directly to PiStack's deterministic verification and compilation engines over stateless Streamable HTTP.</p>
+    <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial and compliance agents directly to PiStack's ${MCP_SERVERS.length} deterministic verification and compilation engines over stateless Streamable HTTP.</p>
     <div class="panel-grid" style="margin-block: 1.5rem;">${cards}</div>
     <h2>Quick Client Configuration</h2>
-    <p>Add any PiStack Streamable HTTP endpoint to your MCP client configuration to validate EN 16931 European e-invoices, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
-    <pre class="code-block">{
-  "mcpServers": {
-    "clearinvoice-eu": {
-      "type": "http",
-      "url": "https://clearinvoice.preps.in/mcp"
-    },
-    "clearrecon": {
-      "type": "http",
-      "url": "https://clearrecon.preps.in/mcp"
-    },
-    "agentready": {
-      "type": "http",
-      "url": "https://agentready.preps.in/mcp"
-    },
-    "clearintake": {
-      "type": "http",
-      "url": "https://clearintake.preps.in/mcp"
-    },
-    "clearsync": {
-      "type": "http",
-      "url": "https://clearsync.preps.in/mcp"
-    }
-  }
-}</pre>
+    <p>Add any of PiStack's ${MCP_SERVERS.length} Streamable HTTP endpoints to your MCP client configuration to validate EN 16931 e-invoices, verify EU Battery Passports (ClearDPP), compile EU CBAM emissions XML, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
+    <pre class="code-block">${esc(mcpConfigJson)}</pre>
     <p>Machine-readable catalog metadata is published at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
   </div>`;
 
   return renderLayout({
-    title: "MCP Servers for EU E-Invoicing & AP Reconciliation — PiStack",
+    title: "MCP Servers for EU Compliance, Battery Passports & AP Recon — PiStack",
     description:
-      "Streamable HTTP Model Context Protocol (MCP) servers for EN 16931 e-invoice compilation (ClearInvoice EU) and 5-pass integer-cent supplier reconciliation (ClearRecon).",
+      "7 live Streamable HTTP Model Context Protocol (MCP) servers for EN 16931 e-invoicing (ClearInvoice EU), EU Battery Passports (ClearDPP), EU CBAM (ClearCBAM), AP reconciliation (ClearRecon), AgentReady, ClearIntake, and ClearSync.",
     canonicalPath: "/mcp",
     currentNav: "mcp",
     origin,
@@ -831,7 +1096,7 @@ function renderSupportPage(origin: string): string {
     </ul>
     <h2>Self-Serve Subscription Management</h2>
     <ul>
-      <li><strong>ClearInvoice EU, ClearRecon, AgentReady, ClearIntake &amp; ClearSync Web Pro:</strong> Managed via Polar.sh Merchant-of-Record Customer Portal (instant self-serve invoice download, tax ID updates, and 1-click cancellation).</li>
+      <li><strong>ClearInvoice EU, ClearRecon, ClearCBAM, ClearDPP, AgentReady, ClearIntake &amp; ClearSync Pro:</strong> Managed via Polar.sh Merchant-of-Record Customer Portal or direct license activation (instant self-serve invoice download, tax ID updates, and 1-click cancellation).</li>
       <li><strong>Atlassian &amp; monday.com Apps:</strong> Managed directly inside your Atlassian Administration or monday.com Workspace Billing settings.</li>
     </ul>
   </div>`;
@@ -900,12 +1165,15 @@ function renderLlmsTxt(origin: string): string {
     `MCP Registry JSON: ${origin}/.well-known/mcp.json`,
     "Support: mailto:hello@preps.in",
     "",
-    "## Live Streamable HTTP MCP Servers",
+    `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
     ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}): ${s.purpose}`),
     "",
-    "## Product Directory",
+    "## Free 1-Click Live Validators",
+    ...LIVE_VALIDATORS.map((v) => `- [${v.product} — ${v.title}](${v.url}) (${v.badge}): ${v.description}`),
+    "",
+    `## Product Directory (${PRODUCTS.length})`,
     ...PRODUCTS.map(
-      (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.pricingSummary}): ${p.summary} Verifier: ${p.verifierDetail}`
+      (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.pricingSummary} · Profile: ${origin}/products/${p.slug}): ${p.summary} Verifier: ${p.verifierDetail}`
     ),
     "",
   ];
@@ -913,12 +1181,21 @@ function renderLlmsTxt(origin: string): string {
 }
 
 function renderSitemapXml(origin: string): string {
-  const paths = ["/", "/mcp", "/security", "/support", "/privacy", "/terms", "/llms.txt"];
+  const paths = [
+    "/",
+    "/mcp",
+    "/security",
+    "/support",
+    "/privacy",
+    "/terms",
+    "/llms.txt",
+    ...PRODUCTS.map((p) => `/products/${p.slug}`),
+  ];
   const urls = paths
     .map(
       (path) => `  <url>
     <loc>${esc(origin + path)}</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
   </url>`
     )
@@ -992,8 +1269,13 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
           <li><strong>1,001 – 2,500 users:</strong> $0.08 / user / month</li>
           <li><strong>2,501+ users:</strong> $0.02 / user / month</li>
         </ul>
-        <p>Need assistance or an enterprise security questionnaire? Contact <a href="mailto:hello@preps.in">hello@preps.in</a> or review the <a href="https://pistack.preps.in">PiStack Workflow Suite</a>.</p>
+        <p>Need assistance or an enterprise security questionnaire? Contact <a href="mailto:hello@preps.in">hello@preps.in</a>.</p>
       </div>
+    </section>
+    <section class="block" id="more-pistack-tools" aria-labelledby="more-pistack-tools-heading">
+      <h2 id="more-pistack-tools-heading">More deterministic tools by PiStack</h2>
+      <p class="section-intro">Explore PiStack's other zero-eval utilities — run a free live validator in 1 click, or browse all <a href="https://pistack.preps.in">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistack.preps.in/mcp">${MCP_SERVERS.length} live MCP servers</a>.</p>
+      ${renderLiveValidatorGrid("atlassian-docs")}
     </section>
   `;
 
@@ -1036,6 +1318,13 @@ export default {
 
       if (url.pathname === "/" || url.pathname === "/index.html") {
         return htmlResponse(renderHomePage(origin));
+      }
+      if (url.pathname.startsWith("/products/")) {
+        const slug = url.pathname.slice("/products/".length).replace(/\/+$/, "");
+        const product = PRODUCTS.find((p) => p.slug === slug);
+        if (product) {
+          return htmlResponse(renderProductPage(product, origin));
+        }
       }
       if (url.pathname === "/mcp") {
         return htmlResponse(renderMcpPage(origin));

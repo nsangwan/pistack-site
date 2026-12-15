@@ -18,16 +18,29 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     expect(html).toContain('hidden="until-found"');
     expect(html).toContain("ClearInvoice EU");
     expect(html).toContain("ClearRecon");
+    expect(html).toContain("ClearCBAM");
+    expect(html).toContain("ClearDPP");
+    expect(html).toContain("ClearDPP Pro $99/mo");
+    expect(html).toContain("https://dpp.preps.in/pricing");
     expect(html).toContain("AgentReady");
     expect(html).toContain("AgentReady Pro $99/mo");
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
+    expect(html).toContain("Run a Free Live Validator in 1 Click");
+    expect(html).toContain("https://clearinvoice.preps.in/stripe-to-xrechnung");
+    expect(html).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
+    expect(html).toContain("https://cbam.preps.in/cn-7318-fasteners-cbam-calculator");
+    expect(html).toContain("https://agentready.preps.in/leaderboard");
+    expect(html).toContain("https://clearrecon.preps.in/tally-vendor-reconciliation");
+    expect(html).toContain('data-ops-stage="real_run"');
+    expect(html).toContain('data-ops-stage="upgrade_click"');
+    expect(html).toContain("https://ops.preps.in/v1/beacon");
     expect(html).toContain('src="https://ops.preps.in/beacon.js" data-app="pistack-site"');
     expect(html).toContain("data-ops-report");
     expect(html).toContain("application/ld+json");
   });
 
-  it("serves /.well-known/mcp.json with CORS and Streamable HTTP server definitions", async () => {
+  it("serves /.well-known/mcp.json with CORS and all 7 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://pistack.preps.in/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
@@ -40,6 +53,7 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       "https://clearintake.preps.in/mcp",
       "https://clearsync.preps.in/mcp",
       "https://cbam.preps.in/mcp",
+      "https://dpp.preps.in/mcp",
     ]);
   });
 
@@ -50,13 +64,22 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       const html = await res.text();
       expect(html).toContain("hello@preps.in");
       expect(html).toContain(`href="https://pistack.preps.in${path}"`);
+      if (path === "/mcp") {
+        expect(html).toContain("https://dpp.preps.in/mcp");
+        expect(html).toContain("https://cbam.preps.in/mcp");
+        expect(html).toContain("7 deterministic verification");
+      }
     }
   });
 
   it("serves /llms.txt, /robots.txt, /sitemap.xml, and IndexNow verification key", async () => {
     const llms = await SELF.fetch("https://pistack.preps.in/llms.txt");
     expect(llms.status).toBe(200);
-    expect(await llms.text()).toContain("https://clearinvoice.preps.in/mcp");
+    const llmsText = await llms.text();
+    expect(llmsText).toContain("https://clearinvoice.preps.in/mcp");
+    expect(llmsText).toContain("ClearDPP");
+    expect(llmsText).toContain("https://dpp.preps.in/mcp");
+    expect(llmsText).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
 
     const robots = await SELF.fetch("https://pistack.preps.in/robots.txt");
     expect(robots.status).toBe(200);
@@ -65,7 +88,9 @@ describe("pistack.preps.in Worker Suite Hub", () => {
     const sitemap = await SELF.fetch("https://pistack.preps.in/sitemap.xml");
     expect(sitemap.status).toBe(200);
     expect(sitemap.headers.get("content-type")).toContain("application/xml");
-    expect(await sitemap.text()).toContain("<loc>https://pistack.preps.in/mcp</loc>");
+    const sitemapText = await sitemap.text();
+    expect(sitemapText).toContain("<loc>https://pistack.preps.in/mcp</loc>");
+    expect(sitemapText).toContain("<loc>https://pistack.preps.in/products/cleardpp</loc>");
 
     const keyRes = await SELF.fetch("https://pistack.preps.in/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -79,8 +104,30 @@ describe("pistack.preps.in Worker Suite Hub", () => {
 
     const catalog = await SELF.fetch("https://pistack.preps.in/api/catalog");
     expect(catalog.status).toBe(200);
-    const json = (await catalog.json()) as { count: number };
-    expect(json.count).toBeGreaterThanOrEqual(15);
+    const json = (await catalog.json()) as {
+      count: number;
+      products: Array<{ slug: string; mcpUrl?: string }>;
+      mcp_servers: Array<{ endpoint: string }>;
+    };
+    expect(json.count).toBeGreaterThanOrEqual(21);
+    expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.preps.in/mcp")).toBe(true);
+    expect(json.mcp_servers).toHaveLength(7);
+  });
+
+  it("serves canonical /products/:slug detail pages including ClearDPP and returns 404 for unknown slugs", async () => {
+    const res = await SELF.fetch("https://pistack.preps.in/products/cleardpp");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("ClearDPP");
+    expect(html).toContain("2023/1542");
+    expect(html).toContain("26-rule deterministic verifier");
+    expect(html).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
+    expect(html).toContain("https://dpp.preps.in/mcp");
+    expect(html).toContain("https://dpp.preps.in/pricing");
+    expect(html).toContain("SoftwareApplication");
+
+    const missing = await SELF.fetch("https://pistack.preps.in/products/does-not-exist");
+    expect(missing.status).toBe(404);
   });
 
   it("serves dedicated Atlassian Marketplace docs, EULA, and privacy sites across clearmark, cleartest, clearbudget, and clearlabels hosts", async () => {
@@ -96,12 +143,171 @@ describe("pistack.preps.in Worker Suite Hub", () => {
       expect(html).toContain(expectedTitle);
       expect(html).toContain("Runs on Atlassian");
       expect(html).toContain("$0.20 / user / month");
+      expect(html).toContain("More deterministic tools by PiStack");
+      expect(html).toContain("https://clearinvoice.preps.in/stripe-to-xrechnung");
+      expect(html).toContain("https://dpp.preps.in/eu-battery-passport-qr-checker");
+      expect(html).toContain("https://cbam.preps.in/cn-7318-fasteners-cbam-calculator");
+      expect(html).toContain("https://agentready.preps.in/leaderboard");
+      expect(html).toContain("https://clearrecon.preps.in/tally-vendor-reconciliation");
+      expect(html).toContain('data-ops-stage="real_run"');
 
       for (const sub of ["/privacy", "/eula", "/support", "/security", "/sitemap.xml"]) {
         const r = await SELF.fetch(`https://${host}${sub}`);
         expect(r.status).toBe(200);
+        if (sub === "/privacy" || sub === "/eula") {
+          expect(await r.text()).not.toContain("More deterministic tools by PiStack");
+        }
       }
     }
+  });
+
+  it("dedupes outbound upgrade_click and validator real_run beacons and stops duplicate beacon.js propagation", async () => {
+    const res = await SELF.fetch("https://clearbudget.preps.in/");
+    const html = await res.text();
+    const match = /<script id="pistack-outbound-telemetry">([\s\S]*?)<\/script>/.exec(html);
+    expect(match).not.toBeNull();
+    const scriptBody = match![1];
+
+    const listeners: Record<string, Array<(e: any) => void>> = {};
+    const sentBeacons: Array<{ url: string; payload: any }> = [];
+    const mockDocument = {
+      visibilityState: "visible",
+      referrer: "https://marketplace.atlassian.com/",
+      addEventListener(type: string, fn: (e: any) => void) {
+        (listeners[type] ??= []).push(fn);
+      },
+      removeEventListener() {},
+    };
+    const mockFetchLater = vi.fn((url: string, init: { body: string }) => {
+      sentBeacons.push({ url, payload: JSON.parse(init.body) });
+      return { activated: true };
+    });
+
+    const runner = new Function(
+      "globalThis",
+      "document",
+      "location",
+      scriptBody
+    );
+    runner(
+      { fetchLater: mockFetchLater },
+      mockDocument,
+      { hostname: "clearbudget.preps.in", pathname: "/" }
+    );
+
+    const makeAnchor = (attrs: Record<string, string | null>) => ({
+      getAttribute: (name: string) => attrs[name] ?? null,
+      hasAttribute: (name: string) => Object.prototype.hasOwnProperty.call(attrs, name) && attrs[name] !== null,
+      closest: () => null as any,
+    });
+
+    const validatorAnchor = makeAnchor({
+      href: "https://dpp.preps.in/eu-battery-passport-qr-checker",
+      "data-ops-stage": "real_run",
+      "data-ops-context": "atlassian-docs:validator:cleardpp",
+    });
+    validatorAnchor.closest = () => validatorAnchor;
+    const valEvent = {
+      target: validatorAnchor,
+      button: 0,
+      stopImmediatePropagation: vi.fn(),
+    };
+    listeners.click.forEach((fn) => fn(valEvent));
+    listeners.click.forEach((fn) => fn(valEvent));
+    listeners.auxclick.forEach((fn) => fn({ ...valEvent, button: 1 }));
+    expect(sentBeacons).toHaveLength(1);
+    expect(sentBeacons[0]).toEqual({
+      url: "https://ops.preps.in/v1/beacon",
+      payload: {
+        app: "pistack-site",
+        kind: "funnel",
+        stage: "real_run",
+        route: "/",
+        context: "clearbudget.preps.in:atlassian-docs:validator:cleardpp",
+        referrer: "https://marketplace.atlassian.com/",
+      },
+    });
+    expect(valEvent.stopImmediatePropagation).not.toHaveBeenCalled();
+
+    const upgradeAnchor = makeAnchor({
+      href: "https://dpp.preps.in/pricing",
+      "data-ops-stage": "upgrade_click",
+      "data-ops-context": "pro:cleardpp",
+    });
+    upgradeAnchor.closest = () => upgradeAnchor;
+    const upgEvent = {
+      target: upgradeAnchor,
+      button: 0,
+      stopImmediatePropagation: vi.fn(),
+    };
+    listeners.click.forEach((fn) => fn(upgEvent));
+    listeners.click.forEach((fn) => fn(upgEvent));
+    expect(sentBeacons).toHaveLength(2);
+    expect(sentBeacons[1].payload).toMatchObject({
+      stage: "upgrade_click",
+      context: "clearbudget.preps.in:pro:cleardpp",
+    });
+    expect(upgEvent.stopImmediatePropagation).toHaveBeenCalledTimes(2);
+
+    const feedbackBtn = makeAnchor({
+      "data-ops-report": "",
+      "data-ops-rule": "PISTACK_CATALOG_FEEDBACK",
+    });
+    feedbackBtn.closest = () => feedbackBtn;
+    const reportEvent = {
+      target: feedbackBtn,
+      button: 0,
+      stopImmediatePropagation: vi.fn(),
+    };
+    listeners.click.forEach((fn) => fn(reportEvent));
+    expect(sentBeacons).toHaveLength(2);
+    expect(reportEvent.stopImmediatePropagation).not.toHaveBeenCalled();
+
+    // Verify fetchLater polyfill fallback fires fetch(..., { keepalive: true }) once via activateAfter/visibilitychange
+    const polyfillGlobal: Record<string, unknown> = {};
+    const polyListeners: Record<string, Array<(e: any) => void>> = {};
+    const polyFetch = vi.fn(async () => new Response(null, { status: 202 }));
+    const polyRunner = new Function(
+      "globalThis",
+      "document",
+      "location",
+      "fetch",
+      "Request",
+      scriptBody
+    );
+    polyRunner(
+      polyfillGlobal,
+      {
+        visibilityState: "hidden",
+        referrer: "",
+        addEventListener(type: string, fn: (e: any) => void) {
+          (polyListeners[type] ??= []).push(fn);
+        },
+        removeEventListener() {},
+      },
+      { hostname: "pistack.preps.in", pathname: "/" },
+      polyFetch,
+      class MockRequest {
+        get keepalive() {
+          return true;
+        }
+      }
+    );
+    const hubAnchor = makeAnchor({
+      href: "https://clearinvoice.preps.in/stripe-to-xrechnung",
+      "data-ops-stage": "real_run",
+      "data-ops-context": "hub:validator:clearinvoice-eu",
+    });
+    hubAnchor.closest = () => hubAnchor;
+    polyListeners.click.forEach((fn) =>
+      fn({ target: hubAnchor, button: 0, stopImmediatePropagation: vi.fn() })
+    );
+    await Promise.resolve();
+    expect(polyFetch).toHaveBeenCalledTimes(1);
+    expect(polyFetch).toHaveBeenCalledWith(
+      "https://ops.preps.in/v1/beacon",
+      expect.objectContaining({ method: "POST", keepalive: true })
+    );
   });
 
   it("returns 404 HTML page for unknown routes", async () => {
