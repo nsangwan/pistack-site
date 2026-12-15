@@ -79,7 +79,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
     expect(html).toContain("Submitted to monday.com Marketplace");
-    expect(html).toContain("All Utilities (27)");
+    expect(html).toContain("All Utilities (28)");
     expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
@@ -88,7 +88,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://agentready.pistacks.com/leaderboard");
     expect(html).toContain("https://clearrecon.pistacks.com/tally-vendor-reconciliation");
     expect(html).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
-    expect(html.match(/class="validator-card"/g)).toHaveLength(6);
+    expect(html.match(/class="validator-card"/g)).toHaveLength(7);
     expect(html).toContain('data-ops-stage="real_run"');
     expect(html).toContain('data-ops-stage="upgrade_click"');
     expect(html).toContain("https://ops.pistacks.com/v1/beacon");
@@ -126,7 +126,28 @@ describe("pistacks.com Worker Suite Hub", () => {
     }
   });
 
-  it("serves /.well-known/mcp.json with CORS and all 8 Streamable HTTP server definitions", async () => {
+  const clearSheetCheckout = "https://buy.polar.sh/polar_cl_nQPtlPd2Yfnh5jXgud3w40IdkbroAqFWbrcL22pDYzD";
+
+  it("attributes ClearSheet compiler, skill and credit-pack clicks on the homepage", async () => {
+    const html = await (await SELF.fetch("https://pistacks.com/")).text();
+    expect(html).toContain('href="https://clearsheet.pistacks.com" data-ops-stage="upgrade_click" data-ops-context="home:clearsheet-mcp">Open ClearSheet Workbook Compiler</a>');
+    const pro = 'data-ops-stage="upgrade_click" data-ops-context="pro:clearsheet-mcp"';
+    expect(html).toContain(`href="https://clawhub.ai/nsangwan/skills/clearsheet-mcp" ${pro}`);
+    expect(html).toContain(`href="${clearSheetCheckout}" ${pro}>Buy 500 credits for $10</a>`);
+  });
+
+  it("serves the canonical ClearSheet profile with MCP and one-time pricing", async () => {
+    const url = "https://pistacks.com/products/clearsheet-mcp";
+    const res = await SELF.fetch(url);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`<link rel="canonical" href="${url}">`);
+    expect(html).toContain("https://clearsheet.pistacks.com/mcp");
+    expect(html).toContain(`href="${clearSheetCheckout}"`);
+    expect(html).toContain("100 free credits · $10 / 500 or $29 / 2,000 credits");
+  });
+
+  it("serves /.well-known/mcp.json with CORS and all 9 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
@@ -138,6 +159,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       logo: "https://pistacks.com/logo.png",
     });
     expect(body.servers.map((s) => s.endpoint)).toEqual([
+      "https://clearsheet.pistacks.com/mcp",
       "https://clearinvoice.pistacks.com/mcp",
       "https://clearrecon.pistacks.com/mcp",
       "https://agentready.pistacks.com/mcp",
@@ -148,7 +170,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       "https://dora.pistacks.com/mcp",
     ]);
     expect(body.servers.map((s) => s.registryName)).toEqual(
-      ["clearinvoice-eu", "clearrecon", "agentready", "clearintake", "clearsync", "clearcbam", "cleardpp", "cleardora"]
+      ["clearsheet-mcp", "clearinvoice-eu", "clearrecon", "agentready", "clearintake", "clearsync", "clearcbam", "cleardpp", "cleardora"]
         .map((name) => `io.github.nsangwan/${name}`)
     );
   });
@@ -165,7 +187,8 @@ describe("pistacks.com Worker Suite Hub", () => {
         expect(html).toContain("https://cbam.pistacks.com/mcp");
         expect(html).toContain("io.github.nsangwan/cleardora");
         expect(html).toContain("https://dora.pistacks.com/mcp");
-        expect(html).toContain("8 deterministic verification");
+        expect(html).toContain("io.github.nsangwan/clearsheet-mcp");
+        expect(html).toContain("9 deterministic verification");
       }
     }
   });
@@ -177,7 +200,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
-    expect(llmsText).toContain("Product Directory (27)");
+    expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
+    expect(llmsText).toContain("Product Directory (28)");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
     expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
     expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
@@ -195,7 +219,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardpp</loc>");
 
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardora</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(27);
+    expect(sitemapText).toContain("<loc>https://pistacks.com/products/clearsheet-mcp</loc>");
+    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(28);
 
     const keyRes = await SELF.fetch("https://pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -214,9 +239,20 @@ describe("pistacks.com Worker Suite Hub", () => {
       products: Array<{ slug: string; mcpUrl?: string }>;
       mcp_servers: Array<{ endpoint: string }>;
     };
-    expect(json.count).toBe(27);
+    const alias = await SELF.fetch("https://pistacks.com/catalog.json");
+    expect(alias.status).toBe(200);
+    expect(await alias.json()).toEqual(json);
+    expect(json.products).toContainEqual(expect.objectContaining({
+      slug: "clearsheet-mcp", rail: "agents", checkoutUrl: clearSheetCheckout,
+    }));
+    expect(json.mcp_servers).toContainEqual(expect.objectContaining({
+      id: "clearsheet-mcp",
+      endpoint: "https://clearsheet.pistacks.com/mcp",
+      tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
+    }));
+    expect(json.count).toBe(28);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.pistacks.com/mcp")).toBe(true);
-    expect(json.mcp_servers).toHaveLength(8);
+    expect(json.mcp_servers).toHaveLength(9);
   });
 
   it("serves canonical /products/:slug detail pages including ClearDPP and returns 404 for unknown slugs", async () => {
@@ -256,7 +292,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain("https://agentready.pistacks.com/leaderboard");
       expect(html).toContain("https://clearrecon.pistacks.com/tally-vendor-reconciliation");
       expect(html).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
-      expect(html.match(/class="validator-card"/g)).toHaveLength(6);
+      expect(html.match(/class="validator-card"/g)).toHaveLength(7);
       expect(html).toContain('data-ops-stage="real_run"');
 
       for (const sub of ["/docs", "/privacy", "/eula", "/support", "/security", "/sitemap.xml"]) {

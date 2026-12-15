@@ -764,14 +764,28 @@ function renderLayout(opts: {
 </html>`;
 }
 
+function homeAttribution(slug: string): string {
+  return slug === "clearsheet-mcp" ? ' data-ops-stage="upgrade_click" data-ops-context="home:clearsheet-mcp"' : "";
+}
+
+function renderClawHubLink(p: ProductEntry): string {
+  return p.clawHubUrl
+    ? `<a href="${esc(p.clawHubUrl)}" data-ops-stage="upgrade_click" data-ops-context="pro:${esc(p.slug)}">View on ClawHub</a>`
+    : "";
+}
+
 function renderLiveValidatorGrid(contextScope: string): string {
   const cards = LIVE_VALIDATORS.map(
-    (v) => `<article class="validator-card">
+    (v) => {
+      const attribution = (contextScope === "hub" && homeAttribution(v.slug)) ||
+        ` data-ops-stage="real_run" data-ops-context="${esc(contextScope)}:validator:${esc(v.slug)}"`;
+      return `<article class="validator-card">
       <span class="validator-badge">${esc(v.badge)}</span>
-      <h3><a class="card-link" href="${esc(v.url)}" data-ops-stage="real_run" data-ops-context="${esc(contextScope)}:validator:${esc(v.slug)}">${esc(v.product)} — ${esc(v.title)}</a></h3>
+      <h3><a class="card-link" href="${esc(v.url)}"${attribution}>${esc(v.product)} — ${esc(v.title)}</a></h3>
       <p class="validator-desc">${esc(v.description)}</p>
       <span class="validator-cta">${esc(v.ctaLabel)}</span>
-    </article>`
+    </article>`;
+    }
   ).join("");
   return `<div class="validator-grid">${cards}</div>`;
 }
@@ -780,9 +794,9 @@ function renderUpgradeLink(p: ProductEntry): string {
   if (!p.checkoutUrl) return "";
   const tierPart = p.pricingSummary.split("·").pop()?.trim() || "Pro";
   const ctaVerb = p.checkoutUrl.includes("/pricing") ? "Activate" : "Subscribe";
-  const ctaText = tierPart.toLowerCase().includes("pro")
+  const ctaText = p.checkoutLabel ?? (tierPart.toLowerCase().includes("pro")
     ? `${ctaVerb} (${tierPart})`
-    : `${ctaVerb} Pro (${tierPart})`;
+    : `${ctaVerb} Pro (${tierPart})`);
   return `<a class="btn-signal" href="${esc(p.checkoutUrl)}" data-ops-stage="upgrade_click" data-ops-context="pro:${esc(p.slug)}">${esc(ctaText)}</a>`;
 }
 
@@ -799,8 +813,9 @@ function renderProductCard(p: ProductEntry): string {
       <div class="verifier-box"><strong>Verifier guarantee:</strong> ${esc(p.verifierDetail)}</div>
     </div>
     <div class="product-actions">
-      <a class="btn-primary" href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}">${esc(p.actionLabel)}</a>
+      <a class="btn-primary" href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.actionLabel)}</a>
       ${upgradeBtn}
+      ${renderClawHubLink(p)}
     </div>
   </article>`;
 }
@@ -921,7 +936,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
 
   const tableRows = PRODUCTS.map(
     (p) => `<tr>
-      <th scope="row"><a href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}">${esc(p.name)}</a></th>
+      <th scope="row"><a href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.name)}</a></th>
       <td>${esc(p.railLabel)}</td>
       <td>${esc(p.verifierDetail)}</td>
       <td>${esc(p.pricingSummary)}</td>
@@ -1116,7 +1131,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
 
 function renderProductPage(product: ProductEntry, origin: string): string {
   const validator = LIVE_VALIDATORS.find((v) => v.slug === product.slug);
-  const validatorBtn = validator
+  const validatorBtn = validator && validator.url !== product.primaryUrl
     ? `<a class="btn-primary" href="${esc(validator.url)}" data-ops-stage="real_run" data-ops-context="product-page:validator:${esc(validator.slug)}">${esc(validator.ctaLabel)}</a>`
     : "";
   const upgradeBtn = renderUpgradeLink(product);
@@ -1138,6 +1153,7 @@ function renderProductPage(product: ProductEntry, origin: string): string {
         ? '<a class="btn-primary" href="/support">Ask about availability</a>'
         : `<a class="btn-primary" href="${esc(product.primaryUrl)}">${esc(product.actionLabel)}</a>`}
       ${validatorBtn}
+      ${renderClawHubLink(product)}
       ${upgradeBtn}
     </div>
     <h2>Pricing &amp; Allowance</h2>
@@ -1197,10 +1213,10 @@ function renderMcpPage(origin: string): string {
 
   const mainHtml = `<div class="prose">
     <h1>Model Context Protocol (MCP) Servers</h1>
-    <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial and compliance agents directly to PiStack's ${MCP_SERVERS.length} deterministic verification and compilation engines over stateless Streamable HTTP.</p>
+    <p>Connect Claude Desktop, Claude Code, Cursor, Windsurf, or custom financial and compliance agents directly to PiStack's ${MCP_SERVERS.length} deterministic verification and compilation engines over stateless Streamable HTTP. Use ClearSheet MCP to compile formula-verified .xlsx workbooks, ClearInvoice to validate e-invoices, or ClearDORA to check DORA registers.</p>
     <div class="panel-grid" style="margin-block: 1.5rem;">${cards}</div>
     <h2>Quick Client Configuration</h2>
-    <p>Add any of PiStack's ${MCP_SERVERS.length} Streamable HTTP endpoints to your MCP client configuration to compile DORA registers, validate EN 16931 e-invoices, verify EU Battery Passports (ClearDPP), compile EU CBAM emissions XML, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
+    <p>Add any of PiStack's ${MCP_SERVERS.length} Streamable HTTP endpoints to your MCP client configuration to generate verified workbooks, compile DORA registers, validate EN 16931 e-invoices, verify EU Battery Passports (ClearDPP), compile EU CBAM emissions XML, reconcile AP supplier statements, audit domain agent-readiness, verify client tax checksums, or normalize 5,000-row catalogs:</p>
     <pre class="code-block">${esc(mcpConfigJson)}</pre>
     <p>Machine-readable catalog metadata is published at <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a>.</p>
   </div>`;
@@ -1208,7 +1224,7 @@ function renderMcpPage(origin: string): string {
   return renderLayout({
     title: "MCP Servers for EU Compliance, Battery Passports & AP Recon — PiStack",
     description:
-      `${MCP_SERVERS.length} live Streamable HTTP servers in the Official MCP Registry for EU DORA (ClearDORA), e-invoicing, battery passports, CBAM, AP reconciliation, agent readiness, document checks and catalog imports.`,
+      `${MCP_SERVERS.length} live Streamable HTTP servers in the Official MCP Registry for Excel workbooks, EU DORA (ClearDORA), e-invoicing, battery passports, CBAM, AP reconciliation, agent readiness, document checks and catalog imports.`,
     canonicalPath: "/mcp",
     currentNav: "mcp",
     origin,
@@ -1551,7 +1567,7 @@ export default {
       if (url.pathname === `/${indexNowKey}.txt`) {
         return textResponse(indexNowKey);
       }
-      if (url.pathname === "/api/catalog") {
+      if (url.pathname === "/api/catalog" || url.pathname === "/catalog.json") {
         return jsonResponse({ count: PRODUCTS.length, products: PRODUCTS, mcp_servers: MCP_SERVERS });
       }
       if (url.pathname === "/health") {

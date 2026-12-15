@@ -8,6 +8,8 @@ export interface ProductEntry {
   readonly actionLabel: string;
   readonly privatePreview?: boolean;
   readonly checkoutUrl?: string;
+  readonly checkoutLabel?: string;
+  readonly clawHubUrl?: string;
   readonly mcpUrl?: string;
   readonly pricingSummary: string;
   readonly summary: string;
@@ -25,6 +27,15 @@ export interface LiveValidatorEntry {
 }
 
 export const LIVE_VALIDATORS: readonly LiveValidatorEntry[] = [
+  {
+    slug: "clearsheet-mcp",
+    product: "ClearSheet MCP",
+    badge: "100 free credits",
+    title: "JSON to Excel",
+    description: "Verify formulas for free and compile workbook JSON into an .xlsx file. Failed checks cost 0 credits.",
+    url: "https://clearsheet.pistacks.com",
+    ctaLabel: "Open Workbook Compiler →",
+  },
   {
     slug: "clearinvoice-eu",
     product: "ClearInvoice EU",
@@ -103,6 +114,24 @@ function privateApifyActor(
 }
 
 export const PRODUCTS: readonly ProductEntry[] = [
+  {
+    slug: "clearsheet-mcp",
+    name: "ClearSheet MCP",
+    rail: "agents",
+    railLabel: "AI Agent & MCP Readiness",
+    status: "Live · Web + MCP API + ClawHub",
+    primaryUrl: "https://clearsheet.pistacks.com",
+    actionLabel: "Open ClearSheet Workbook Compiler",
+    checkoutUrl: "https://buy.polar.sh/polar_cl_nQPtlPd2Yfnh5jXgud3w40IdkbroAqFWbrcL22pDYzD",
+    checkoutLabel: "Buy 500 credits for $10",
+    clawHubUrl: "https://clawhub.ai/nsangwan/skills/clearsheet-mcp",
+    mcpUrl: "https://clearsheet.pistacks.com/mcp",
+    pricingSummary: "100 free credits · $10 / 500 or $29 / 2,000 credits",
+    summary:
+      "ClearSheet compiles structured workbook JSON into formula-verified .xlsx files, SVG charts, and HTML reports over Streamable HTTP MCP or REST. If any formula or assertion fails, ClearSheet charges 0 credits.",
+    verifierDetail:
+      "A deterministic formula evaluator verifies cached values and catches #REF!, #DIV/0!, #VALUE!, and circular references. ClearSheet checksums the generated OOXML .xlsx file before debiting a credit.",
+  },
   {
     slug: "clearinvoice-eu",
     name: "ClearInvoice EU",
@@ -460,6 +489,17 @@ export const PRODUCTS: readonly ProductEntry[] = [
 ];
 
 export const MCP_SERVERS = [
+  {
+    id: "clearsheet-mcp",
+    registryName: "io.github.nsangwan/clearsheet-mcp",
+    name: "ClearSheet MCP",
+    transport: "streamable-http",
+    endpoint: "https://clearsheet.pistacks.com/mcp",
+    discovery: "https://clearsheet.pistacks.com/.well-known/mcp.json",
+    purpose:
+      "Verify workbook formulas and assertions, compile JSON into .xlsx files and HTML reports, render SVG charts, and check your credit balance.",
+    tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
+  },
   {
     id: "clearinvoice-eu-mcp",
     registryName: "io.github.nsangwan/clearinvoice-eu",
