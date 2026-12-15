@@ -885,6 +885,72 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
 
 const RENEWAL_CHECKOUT = "https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4";
 
+const RENEWAL_PATH = "/services/billing-leakage-audit";
+const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=ClearRenewal%20Audit%20%28%24399%29%20%E2%80%94%201-Contract%20Redacted%20Check";
+const RENEWAL_INTAKE = `<aside class="audit-confirmation" role="status" aria-labelledby="audit-next">
+  <h2 id="audit-next">Next step after checkout</h2>
+  <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your Polar order ID to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
+</aside>`;
+
+function renderRenewalService(origin: string, checkoutReturn: boolean): string {
+  return renderLayout({
+    title: "ClearRenewal Revenue-Leakage Audit — $399 | PiStack",
+    description: "Compare 1–5 signed B2B contracts with Stripe or Chargebee billing. Get an invoice-level workbook and correction checklist within 48 hours of complete intake.",
+    canonicalPath: RENEWAL_PATH,
+    currentNav: "home",
+    origin,
+    mainHtml: `
+    ${checkoutReturn ? RENEWAL_INTAKE : ""}
+    <section class="hero excel-offer">
+      <div>
+        <h1>ClearRenewal Revenue-Leakage Audit</h1>
+        <p class="lead">Does your billing match what customers signed? We compare 1–5 B2B contracts with Stripe or Chargebee invoices and send an Excel audit and correction checklist within 48 hours of complete intake. <strong>Fixed fee $399.</strong></p>
+        <div class="product-detail-actions">
+          <a class="btn-signal" href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit">Book audit — $399 (Polar Checkout)</a>
+          <a class="btn-primary" href="${RENEWAL_SCOPE_CHECK}">Free scope check for one redacted contract</a>
+        </div>
+        <p class="price-note">Before booking, email one redacted order form and the matching CSV headers. We’ll confirm whether the export has the fields needed.</p>
+      </div>
+      <aside class="service sample-proof">
+        <h2>Synthetic sample · Five contracts</h2>
+        <dl>
+          <dt>Contracted ARR</dt><dd>$119,700</dd>
+          <dt>Billed ARR</dt><dd>$99,000</dd>
+          <dt>Annualized gap</dt><dd>$20,700</dd>
+        </dl>
+        <p>All contracts, companies and figures are synthetic demo data. Four gaps total $1,725 a month. The fifth contract matches exactly.</p>
+        <p>One expired coupon reduced four invoices by $600 each. The $2,400 already missed is separate from the annual projection.</p>
+        <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx">Download sample audit workbook (.xlsx)</a>
+      </aside>
+    </section>
+    <section class="block">
+      <h2>What the $399 audit covers</h2>
+      <div class="arch-strip">
+        <article class="arch-step">
+          <h3>What to send</h3>
+          <p>Send 1–5 signed order forms or MSAs as redacted PDFs and a Stripe or Chargebee subscription or invoice CSV. Use the same anonymous ID in both files.</p>
+          <p>Include renewal dates, active seat counts and invoice history for the months you want checked.</p>
+        </article>
+        <article class="arch-step">
+          <h3>What we check</h3>
+          <p>We calculate expected charges in cents and compare them with billed amounts. We check CPI increases, extra seats, expired discounts and missing add-ons.</p>
+          <p>We separate documented past shortfalls from the annual estimate at current usage.</p>
+        </article>
+        <article class="arch-step">
+          <h3>What you get</h3>
+          <p>An editable workbook links each difference or match to the contract and billing record. A checklist covers subscription changes, invoice previews and customer notice.</p>
+          <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
+        </article>
+      </div>
+    </section>
+    <section class="block">
+      <h2>Redaction &amp; Privacy Protocol</h2>
+      <p>Remove customer names, emails and bank details before emailing any files. Keep pricing, dates and anonymous IDs visible. No Stripe API credentials or production admin access needed.</p>
+      <p>We delete your files after delivery upon request. This deterministic billing check does not provide legal or accounting advice.</p>
+    </section>`,
+  });
+}
+
 function renderHomePage(origin: string, showAuditInstructions: boolean): string {
   const tabs: Array<{ id: string; label: string; filter: ProductEntry["rail"] | "all" }> = [
     { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
@@ -944,11 +1010,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
   ).join("");
 
   const mainHtml = `
-    ${showAuditInstructions ? `
-    <aside class="audit-confirmation" aria-labelledby="audit-next">
-      <h2 id="audit-next">Thank you for ordering the ClearRenewal audit</h2>
-      <p>Email <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> with your <strong>Polar checkout ID</strong>, 1–5 redacted signed agreements and the matching Stripe or Chargebee billing CSVs. We’ll email your audit within 48 hours of receiving your files.</p>
-    </aside>` : ""}
+    ${showAuditInstructions ? RENEWAL_INTAKE : ""}
     <section class="hero">
       <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
       <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
@@ -1006,7 +1068,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
           <h3>ClearRenewal Revenue-Leakage Audit</h3>
           <p>We compare 1–5 redacted, signed B2B order forms or MSAs with your Stripe or Chargebee billing CSVs. We document any missed CPI escalators, unbilled seat overages and expired promos still applied.</p>
           <strong>$399 one-time</strong>
-          <a class="btn-primary" href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:clearrenewal">Buy audit on Polar</a>
+          <a class="btn-primary" href="${RENEWAL_PATH}">View audit scope and sample</a>
         </article>
       </div>
     </section>
@@ -1341,7 +1403,7 @@ function renderLlmsTxt(origin: string): string {
     "One-time fees. Setup and audits within 48 hours of receiving files. No calls required.",
     `- [Interactive Excel Sales Dashboard](${origin}${EXCEL_PATH}) — $299. One export, verified totals and an editable workbook within 24 hours of complete intake.`,
     `- [ClearInvoice EU Setup](${INVOICE_SETUP}) — $329 / $649 / $1,089 (approx. €299 / €599 / €999). Invoice mapping, KoSIT 1.6.3 validation and veraPDF PDF/A-3b verification.`,
-    `- [ClearRenewal Revenue-Leakage Audit](${RENEWAL_CHECKOUT}) — $399. Compare 1–5 redacted signed B2B order forms or MSAs with Stripe or Chargebee billing CSVs for missed CPI escalators, seat overages and expired promos.`,
+    `- [ClearRenewal Revenue-Leakage Audit](${origin}${RENEWAL_PATH}) — $399. Compare 1–5 redacted signed B2B order forms or MSAs with Stripe or Chargebee billing CSVs for missed CPI escalators, seat overages and expired promos.`,
     "",
     `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
     ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}) (Official MCP Registry: ${s.registryName}): ${s.purpose}`),
@@ -1368,6 +1430,7 @@ function renderSitemapXml(origin: string): string {
     "/terms",
     "/llms.txt",
     EXCEL_PATH,
+    RENEWAL_PATH,
     ...PRODUCTS.map((p) => `/products/${p.slug}`),
   ];
   const urls = paths
@@ -1516,9 +1579,13 @@ export default {
         if (auditReturn) response.headers.set("Cache-Control", "no-store");
         return response;
       }
-      if (url.pathname === EXCEL_PATH) {
+      if (url.pathname === "/services/clearrenewal-audit") {
+        return Response.redirect(new URL(RENEWAL_PATH + url.search, url).href, 301);
+      }
+      if (url.pathname === EXCEL_PATH || url.pathname === RENEWAL_PATH) {
+        const renderService = url.pathname === EXCEL_PATH ? renderExcelService : renderRenewalService;
         const checkoutReturn = url.searchParams.get("checkout") === "success";
-        const response = htmlResponse(renderExcelService(origin, checkoutReturn));
+        const response = htmlResponse(renderService(origin, checkoutReturn));
         if (checkoutReturn) response.headers.set("Cache-Control", "no-store");
         return response;
       }
