@@ -62,8 +62,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://ops.pistacks.com");
-    expect(csp).toContain("connect-src 'self' https://ops.pistacks.com");
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://static.cloudflareinsights.com");
+    expect(csp).toContain("connect-src 'self' https://ops.pistacks.com https://cloudflareinsights.com");
     const html = await res.text();
     expect(html).toContain("AI-compiled business workflow plumbing");
     expect(html).toContain('role="tablist"');

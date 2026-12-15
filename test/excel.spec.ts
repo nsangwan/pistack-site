@@ -12,16 +12,38 @@ it("offers the one-time build, sample and free scope check with explicit limits"
   expect(response.status).toBe(200);
   const html = await response.text();
   for (const text of [
-    'href="https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9"',
-    'data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard"',
-    "Book Fixed-Scope Build — $299 (Polar Checkout)",
-    "mailto:nitin@pistacks.com?subject=Excel%20Sales%20Dashboard%20%28%24299%29%20%E2%80%94%205-Row%20Sample%20Check",
     "24 hours of complete intake", "10,000 rows", "single currency", "quantity × unit price",
     "No live ERP connectors", "multi-file joins", "tax/accounting interpretation",
     "No live production database access required", "synthetic demo data", sample,
     "$2,039.45", "$2,606.05", "$4,645.50", "RET-2026-041",
   ]) expect(html).toContain(text);
   expect(html).not.toContain("Polar order ID");
+});
+
+it("pairs free scoping with the sample and reserves checkout for the end of the build details", async () => {
+  const html = await (await SELF.fetch(origin + path)).text();
+  const hero = html.split('<section class="hero')[1].split("</section>")[0];
+  expect(hero).toContain("5 masked rows");
+  expect(hero).toContain("No upfront payment.");
+  expect(hero).toContain("We'll send an optional fixed $299 invoice only after scoping.");
+  expect(hero).not.toContain("buy.polar.sh");
+  const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
+  const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
+  expect(links).toHaveLength(2);
+  const [scope, proof] = links;
+  expect(scope).toContain('class="btn-signal"');
+  expect(scope).toContain('data-ops-stage="lead_intent" data-ops-context="excel-dashboard:scope_check"');
+  const mail = new URL(/href="([^"]+)"/.exec(scope)![1].replaceAll("&amp;", "&"));
+  expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
+  expect(mail.searchParams.get("subject")).toBe("Excel Sales Dashboard — Free 5-Row Scope Check");
+  expect(proof).toContain(`class="btn-primary" download href="${sample}"`);
+  expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook"');
+  expect(html.split(sample)).toHaveLength(2);
+
+  const details = html.split("<h2>What the $299 build covers</h2>")[1].split("</section>")[0];
+  expect(details.trim()).toMatch(/Already scoped\? <a [^>]+>Pay \$299 via Polar Checkout<\/a><\/p>$/);
+  expect(details).toContain('href="https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard"');
+  expect(html.match(/data-ops-stage="upgrade_click"/g)).toHaveLength(1);
 });
 
 it("shows uncached intake instructions on checkout return", async () => {

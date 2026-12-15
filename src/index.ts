@@ -17,7 +17,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "SAMEORIGIN",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://ops.pistacks.com; connect-src 'self' https://ops.pistacks.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://static.cloudflareinsights.com; connect-src 'self' https://ops.pistacks.com https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
 };
 
 function htmlResponse(html: string, status = 200): Response {
@@ -837,7 +837,9 @@ function renderProductCard(p: ProductEntry): string {
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
 const EXCEL_PATH = "/services/excel-sales-dashboard";
 const EXCEL_CHECKOUT = "https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9";
-const EXCEL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=Excel%20Sales%20Dashboard%20%28%24299%29%20%E2%80%94%205-Row%20Sample%20Check";
+const EXCEL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
+  encodeURIComponent("Excel Sales Dashboard — Free 5-Row Scope Check") +
+  "&body=" + encodeURIComponent("Column headers and 5 masked rows:\r\n\r\nExpected total: \r\nTwo desired breakdowns: ");
 
 function renderExcelService(origin: string, checkoutReturn: boolean): string {
   return renderLayout({
@@ -854,12 +856,12 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>Interactive Excel Sales Dashboard</h1>
-        <p class="lead">Send one sales export. Within 24 hours of complete intake, get an editable Excel dashboard you can refresh yourself — plus an independent integer-cent reconciliation check proving monthly totals match your source file. <strong>Fixed fee $299.</strong></p>
-        <div class="product-detail-actions">
-          <a class="btn-signal" href="${EXCEL_CHECKOUT}" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard">Book Fixed-Scope Build — $299 (Polar Checkout)</a>
-          <a class="btn-primary" href="${EXCEL_SCOPE_CHECK}">Send 5 Masked Sample Rows First (Free Scope Check)</a>
+        <p class="lead">Email your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
+        <div class="renewal-actions">
+          <a class="btn-signal" href="${esc(EXCEL_SCOPE_CHECK)}" data-ops-stage="lead_intent" data-ops-context="excel-dashboard:scope_check">Request free scope check</a>
+          <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
-        <p class="price-note">For the free check, email column headers, 5 masked rows, their expected total and your two desired dimensions.</p>
+        <p>Within 24 hours of complete intake, get an editable Excel dashboard you can refresh yourself and an independent check that monthly totals match your export to the cent.</p>
       </div>
       <aside class="service sample-proof">
         <h2>Synthetic sample · Net sales</h2>
@@ -870,7 +872,6 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </dl>
         <p>All customer and order names are synthetic demo data. The October 31 sale adds $789.45. Return RET-2026-041 deducts $189.45 in November.</p>
         <p>Filter Sales_Data by region or product to see the visible total change. Five rows count toward sales. One malformed row appears in Exceptions.</p>
-        <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx">Download sample workbook (.xlsx)</a>
       </aside>
     </section>
     <section class="block">
@@ -893,6 +894,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
       </div>
       <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
+      <p>Already scoped? <a href="${EXCEL_CHECKOUT}" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard">Pay $299 via Polar Checkout</a></p>
     </section>`,
   });
 }
