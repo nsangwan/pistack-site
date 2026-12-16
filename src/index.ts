@@ -275,7 +275,7 @@ function renderLayout(opts: {
       border-radius: 6px;
     }
     .intake button { cursor: pointer; font-family: inherit; }
-    .intake p { margin: 0; color: var(--ink-secondary); }
+    .intake p { overflow-wrap: anywhere; margin: 0; color: var(--ink-secondary); }
     .intake h2 { margin-top: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
     .intake [role=alert] { color: #942412; }
     .intake [role=alert]:empty { display: none; }
@@ -730,6 +730,7 @@ function renderLayout(opts: {
   </footer>
   <script id="pistack-outbound-telemetry">
     (() => {
+      if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
       globalThis.fetchLater ??= function fetchLater(url, init = {}) {
         let timeoutHandle;
         let activated = false;
@@ -761,6 +762,11 @@ function renderLayout(opts: {
         }
         return { get activated() { return activated; } };
       };
+
+      const beacon = document.createElement('script');
+      beacon.src = 'https://ops.pistacks.com/beacon.js';
+      beacon.dataset.app = 'pistack-site';
+      document.head.append(beacon);
 
       const BEACON_URL = 'https://ops.pistacks.com/v1/beacon';
       const sent = new Set();
@@ -817,7 +823,6 @@ function renderLayout(opts: {
       });
     })();
   </script>
-  <script defer src="https://ops.pistacks.com/beacon.js" data-app="pistack-site"></script>
 </body>
 </html>`;
 }
@@ -858,10 +863,10 @@ function renderUpgradeLink(p: ProductEntry): string {
   return `<a class="btn-signal" href="${esc(p.checkoutUrl)}" data-ops-stage="upgrade_click" data-ops-context="pro:${esc(p.slug)}">${esc(ctaText)}</a>`;
 }
 
-function renderProductCard(p: ProductEntry): string {
+function renderProductCard(p: ProductEntry, panel: string): string {
   const upgradeBtn = renderUpgradeLink(p) || `<span class="price-note">${esc(p.pricingSummary)}</span>`;
 
-  return `<article class="product-item" id="product-${esc(p.slug)}">
+  return `<article class="product-item" id="product-${esc(p.slug)}${panel === "all" ? "" : "-" + esc(panel)}">
     <div>
       <div class="product-head">
         <h3><a href="/products/${esc(p.slug)}">${esc(p.name)}</a></h3>
@@ -908,7 +913,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>Interactive Excel Sales Dashboard</h1>
-        <p class="lead">Email your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
+        <p class="lead">Start with the form below. Then share your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
         <div class="renewal-actions">
           <a class="btn-signal" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -942,7 +947,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
         <article class="arch-step">
           <h3>How we verify it</h3>
-          <p>Every input row is accepted or rejected. We independently sum accepted source rows in integer cents by month and dimension. Every total must match to the cent.</p>
+          <p>Every input row is accepted or rejected. We independently total accepted sales by month and by your chosen breakdowns. Every total must match to the cent.</p>
           <p>We add a test sale, refresh twice and check that the correct filtered total increases exactly once without broken formulas. Then we remove the test row.</p>
         </article>
       </div>
@@ -973,7 +978,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>ClearRenewal Revenue-Leakage Audit</h1>
-        <p class="lead">Email 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
+        <p class="lead">Start with the form below. Then share 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
         <div class="renewal-actions">
           <a class="btn-signal" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -1002,7 +1007,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
         </article>
         <article class="arch-step">
           <h3>What we check</h3>
-          <p>We calculate expected charges in cents and compare them with billed amounts. We check CPI increases, extra seats, expired discounts and missing add-ons.</p>
+          <p>We compare the charges in your contract with each invoice to the cent. We check CPI increases, extra seats, expired discounts and missing add-ons.</p>
           <p>We separate documented past shortfalls from the annual estimate at current usage.</p>
         </article>
         <article class="arch-step">
@@ -1069,7 +1074,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
       const hiddenAttr = idx === 0 ? "" : ' hidden="until-found"';
       return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${hiddenAttr}>
         <div class="panel-grid">
-          ${subset.map(renderProductCard).join("")}
+          ${subset.map(p => renderProductCard(p, t.filter)).join("")}
         </div>
       </div>`;
     })
@@ -1423,9 +1428,13 @@ function renderSupportPage(origin: string): string {
 function renderPrivacyPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
+    <p><strong>Effective Date:</strong> December 16, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>Data We Process</h2>
-    <p>PiStack processes only the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
+    <p>PiStack processes the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
+    <p>When you submit a service request, we email your company, email address, request details, notes and reference ID to Nitin Sangwan so he can respond. Redact sensitive details before sending notes or attachments.</p>
+    <h2>Optional AI extraction and co-pilot features</h2>
+    <p>When you use these features, the workbench sends relevant document pages, text or questions to the provider that handles the task. For scanned documents, we use the paid OpenAI Vision API (<code>gpt-5.4-mini</code>) with <code>store: false</code> to disable response storage. OpenAI may still retain limited logs for abuse monitoring. Some workbenches use Cloudflare Workers AI for extraction or co-pilot assistance.</p>
+    <p>Neither OpenAI nor Cloudflare uses these inputs or outputs to train models.</p>
     <h2>No Training on Customer Data</h2>
     <p>Customer documents, invoices, financial ledgers, and board items are never sold, shared with advertisers, or used to train foundation models. Atlassian Forge apps execute strictly inside Atlassian's cloud infrastructure with zero external egress.</p>
     <h2>Data Retention &amp; Deletion</h2>
@@ -1648,7 +1657,7 @@ export default {
       const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
 
       if (url.pathname === intakePath) {
-        const response = await serviceIntake(request, ctx);
+        const response = await serviceIntake(request, env, ctx);
         response.headers.set("Cache-Control", "no-store");
         for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
         return response;

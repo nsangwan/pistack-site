@@ -72,7 +72,7 @@ function invalid(request: Request, status: number, error: string) {
   return Response.json({ ok: false, error }, { status });
 }
 
-export async function serviceIntake(request: Request, ctx?: ExecutionContext): Promise<Response> {
+export async function serviceIntake(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const bucket = failures.get(request.headers.get("CF-Connecting-IP") ?? "");
   if (bucket && bucket.count >= 10 && bucket.until > Date.now()) {
@@ -93,16 +93,38 @@ export async function serviceIntake(request: Request, ctx?: ExecutionContext): P
   const summary = [subject, `Company: ${company}`, `Email: ${email}`,
     billingSystemOrSource && `Source: ${billingSystemOrSource}`, notes && `Notes: ${notes}`].filter(Boolean).join("\r\n");
   const mailtoHref = `mailto:nitin@pistacks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
-  const nextSteps = invoice
+  const internal = request.headers.get("X-PiStack-Internal") === "1";
+  let delivered = false;
+  if (env.INTAKE_EMAIL && !internal) {
+    try {
+      await env.INTAKE_EMAIL.send({
+        from: "intake@pistacks.com",
+        to: "nitin.sngwn@gmail.com",
+        replyTo: email,
+        subject,
+        text: summary,
+        html: `<pre>${summary.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</pre>`,
+      });
+      delivered = true;
+    } catch {
+      // Keep the draft usable without logging the buyer’s details or the provider error.
+      console.warn("Service intake email failed", referenceId);
+    }
+  }
+  const fallback = invoice
     ? "Send this summary to Nitin with your confirmed scope and billing address to request the invoice."
     : "Send this summary to Nitin for review. Include " + (service === "billing-leakage-audit"
       ? "one redacted contract and matching CSV headers." : "five masked rows, the expected total and two desired breakdowns.");
 
-  if (new URL(request.url).hostname === "pistacks.com" && request.headers.get("X-PiStack-Internal") !== "1") {
+  const nextSteps = delivered
+    ? `Sent to Nitin Sangwan (nitin@pistacks.com) · Reference ${referenceId}. Expect a reply within 1 business day — or attach redacted files now via Gmail/email below.`
+    : "Your request hasn’t been sent. " + fallback;
+
+  if (new URL(request.url).hostname === "pistacks.com" && !internal) {
     emitOps(ctx, request, { app: OPS_APP, kind: "funnel", stage: "lead_intent",
       route: intakePath, context: service + ":" + requestType });
   }
-  return Response.json({ ok: true, referenceId, nextSteps, mailtoHref });
+  return Response.json({ ok: true, referenceId, delivered, nextSteps, mailtoHref });
 }
 
 export function renderIntake(service: Service, fallbackHref: string) {
@@ -120,12 +142,12 @@ export function renderIntake(service: Service, fallbackHref: string) {
           placeholder="${service === "billing-leakage-audit" ? "Stripe or Chargebee" : "QuickBooks or CSV export"}"></label>
         <label class="wide">Notes (optional)<textarea name="notes" rows="3" maxlength="3000"
           placeholder="Redacted headers, ${service === "billing-leakage-audit" ? "contract count" : "desired breakdowns"} or preferred payment method (ACH, SEPA, wire)"></textarea></label>
-        <p class="wide">Get a reference here, then send your summary by email. We don’t save your contact details or notes.</p>
-        <button class="btn-signal wide" type="submit">Prepare request</button>
+        <p class="wide">Sends your request directly to Nitin Sangwan (nitin@pistacks.com) with a reference ID. You can attach redacted files on the next step.</p>
+        <button class="btn-signal wide" type="submit">Send request</button>
         <span class="wide" role="alert"></span>
       </form>
       <div id="intake-result" tabindex="-1" hidden>
-        <h2>Summary ready · <code></code></h2>
+        <h2></h2>
         <p></p>
         <textarea aria-label="Scope summary" rows="5" readonly></textarea>
         <div class="intake-actions">
@@ -152,6 +174,7 @@ export function renderIntake(service: Service, fallbackHref: string) {
         event.preventDefault();
         if (submit.disabled) return;
         submit.disabled = true;
+        submit.textContent = 'Sending…';
         error.textContent = '';
         try {
           const response = await fetch(form.action, {
@@ -164,7 +187,9 @@ export function renderIntake(service: Service, fallbackHref: string) {
             return;
           }
           const draft = new URL(data.mailtoHref);
-          result.querySelector('code').textContent = data.referenceId;
+          result.querySelector('h2').textContent = data.delivered
+            ? 'Request sent' : 'Send your summary · ' + data.referenceId;
+          gmail.textContent = data.delivered ? 'Attach files in Gmail' : 'Open Gmail draft';
           result.querySelector('p').textContent = data.nextSteps;
           summary.value = draft.searchParams.get('body');
           mail.href = draft.href;
@@ -176,9 +201,10 @@ export function renderIntake(service: Service, fallbackHref: string) {
           result.hidden = false;
           result.focus();
         } catch {
-          error.textContent = 'Could not prepare your request. Try again or email Nitin directly.';
+          error.textContent = 'Could not confirm your request. Try again or email Nitin directly.';
         } finally {
           submit.disabled = false;
+          submit.textContent = 'Send request';
         }
       });
       document.querySelector('a[href="#scope-intake"]').addEventListener('click', () => {

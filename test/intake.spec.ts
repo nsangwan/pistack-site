@@ -15,11 +15,12 @@ function post(body: string, headers = {}, url = endpoint) {
 }
 
 it("prepares a deterministic reference and an encoded draft without caching contact data", async () => {
-  const response = await SELF.fetch(post(JSON.stringify(payload)));
+  const response = await worker.fetch(post(JSON.stringify(payload)), {} as Env);
   expect(response.status).toBe(200);
   expect(response.headers.get("Cache-Control")).toBe("no-store");
-  const data = await response.json<{ ok: boolean; referenceId: string; mailtoHref: string; nextSteps: string }>();
+  const data = await response.json<{ ok: boolean; delivered: boolean; referenceId: string; mailtoHref: string; nextSteps: string }>();
   expect(data.ok).toBe(true);
+  expect(data.delivered).toBe(false);
   expect(data.referenceId).toMatch(/^ref_[a-f0-9]{16}$/);
   expect(data.nextSteps).toContain("redacted contract");
   const draft = new URL(data.mailtoHref);
@@ -27,12 +28,38 @@ it("prepares a deterministic reference and an encoded draft without caching cont
   for (const field of [data.referenceId, payload.company, payload.email, payload.notes]) {
     expect(draft.searchParams.get("body")).toContain(field);
   }
-  const retry = await SELF.fetch(post(JSON.stringify(payload)));
+  const retry = await worker.fetch(post(JSON.stringify(payload)), {} as Env);
   expect(await retry.json()).toEqual(data);
 });
 
+it("sends the validated request to Nitin with a safe reply address", async () => {
+  const send = vi.fn().mockResolvedValue({ messageId: "test" });
+  const env = { INTAKE_EMAIL: { send } } as unknown as Env;
+  const request = post(JSON.stringify({ ...payload, notes: "<b>test</b>" }));
+  const response = await worker.fetch(request, env);
+  const data = await response.json<{ referenceId: string; mailtoHref: string }>();
+  expect(data).toMatchObject({ ok: true, delivered: true, nextSteps: expect.stringContaining("1 business day") });
+  expect(send).toHaveBeenCalledExactlyOnceWith({
+    from: "intake@pistacks.com", to: "nitin.sngwn@gmail.com", replyTo: payload.email,
+    subject: "ClearRenewal — Free scope check — " + data.referenceId,
+    text: new URL(data.mailtoHref).searchParams.get("body"),
+    html: expect.stringContaining("&lt;b&gt;test&lt;/b&gt;"),
+  });
+});
+
+it.each(["error", "internal"])("keeps a usable unsent draft on %s", async mode => {
+  const send = vi.fn().mockRejectedValue(new Error("unavailable"));
+  const request = post(JSON.stringify(payload), mode === "internal" ? { "X-PiStack-Internal": "1" } : {});
+  const response = await worker.fetch(request, { INTAKE_EMAIL: { send } } as unknown as Env);
+  expect(response.status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(mode === "internal" ? 0 : 1);
+  const data = await response.json<{ mailtoHref: string }>();
+  expect(data).toMatchObject({ ok: true, delivered: false, nextSteps: expect.stringContaining("hasn’t been sent") });
+  expect(new URL(data.mailtoHref).searchParams.get("body")).toContain(payload.notes);
+});
+
 it("rejects malformed and invalid input", async () => {
-  const bad = [{ email: "bad" }, { company: " " }, { requestType: "invalid" }, { service: "other" },
+  const bad = [{ email: "bad" }, { email: "a@example.com\r\nBcc: b@example.com" }, { email: "a@example.com\n" }, { company: " " }, { requestType: "invalid" }, { service: "other" },
     { notes: "x".repeat(3001) }, { billingSystemOrSource: [] }, { notes: "\ud800" }];
   for (const body of ["{", "null", ...bad.map(change => JSON.stringify({ ...payload, ...change }))]) {
     expect((await SELF.fetch(post(body))).status).toBe(400);
@@ -78,9 +105,9 @@ it("reports only the public production invoice intent and omits buyer details", 
   }
 });
 
-it("links all eight live workbenches from home and their product pages", async () => {
+it("links live workbenches from home and their product pages", async () => {
   const home = await (await SELF.fetch("https://pistacks.com/")).text();
-  for (const name of ["ClearDeduct", "ClearDeal", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof"]) {
+  for (const name of ["ClearDeduct", "ClearDeal", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid"]) {
     const slug = name.toLowerCase();
     const href = `href="https://${slug}.pistacks.com"`;
     expect(home).toContain(href);
@@ -101,4 +128,19 @@ it("preserves all four lifetime and sunset clauses byte for byte", async () => {
   expect(createHash("sha256").update(section).digest("hex")).toBe(
     "d46da911b3e014f237e848aeb4a8917b412fb76975bbe66155d82e1f2151d1d4"
   );
+});
+
+it("links the ClearInvoice and ClearSheet workbenches with their existing profiles", async () => {
+  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  for (const slug of ["clearinvoice-eu", "clearsheet-mcp"]) {
+    expect(home).toContain(`href="/products/${slug}"`);
+    expect(home).toContain(`href="https://${slug.split("-")[0]}.pistacks.com"`);
+  }
+});
+
+it("discloses optional AI processing and intake email on the privacy page", async () => {
+  const html = await (await SELF.fetch("https://pistacks.com/privacy")).text();
+  for (const phrase of ["paid OpenAI Vision API", "gpt-5.4-mini", "store: false", "Cloudflare Workers AI",
+    "Neither OpenAI nor Cloudflare", "service request"]) expect(html).toContain(phrase);
+  expect(html).not.toMatch(/gemini/i);
 });
