@@ -1371,7 +1371,7 @@ function renderSupportPage(origin: string): string {
 function renderPrivacyPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>Data We Process</h2>
     <p>PiStack processes only the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
     <h2>No Training on Customer Data</h2>
@@ -1393,13 +1393,13 @@ function renderPrivacyPage(origin: string): string {
 function renderTermsPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Terms of Service</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
+    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>1. License &amp; Permitted Use</h2>
     <p>PiStack grants subscribing organizations and free-tier evaluators a non-exclusive, revocable license to access our web applications, MCP endpoints, and marketplace integrations for lawful B2B operational workflows.</p>
     <h2>2. Deterministic Previews &amp; Customer Responsibility</h2>
     <p>While PiStack utilities run deterministic syntax, checksum, and mathematical verifiers before emitting outputs, customers remain responsible for reviewing Before/After dry-run previews and ensuring tax, regulatory, and accounting filings match their jurisdiction's legal requirements.</p>
     <h2>3. Subscriptions, Renewals &amp; Refunds</h2>
-    <p>Paid subscriptions renew monthly or annually through our authorized Merchants of Record (Polar.sh, Atlassian Marketplace, or monday.com Marketplace) and may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> within 14 days of an initial charge if a utility fails to perform as documented.</p>
+    <p>Paid subscriptions and one-time B2B setup or audit invoices are processed through our authorized payment partners (Polar.sh, Razorpay, Atlassian Marketplace, or monday.com Marketplace) and subscriptions may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> within 14 days of an initial charge if a utility or deliverable fails to perform as documented; approved refunds are processed back to the original payment method within 5–7 business days.</p>
   </div>`;
 
   return renderLayout({
