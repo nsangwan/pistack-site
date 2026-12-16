@@ -1,0 +1,104 @@
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { createHash } from "node:crypto";
+import { expect, it, vi } from "vitest";
+import worker from "../src/index";
+
+const endpoint = "https://pistacks.com/api/v1/service-intake";
+const payload = {
+  service: "billing-leakage-audit", requestType: "free_scope_check",
+  company: "Demo & Co", email: "buyer+test@example.com", billingSystemOrSource: "Stripe",
+  notes: "A & B\n3 contracts",
+};
+
+function post(body: string, headers = {}, url = endpoint) {
+  return new Request(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body });
+}
+
+it("prepares a deterministic reference and an encoded draft without caching contact data", async () => {
+  const response = await SELF.fetch(post(JSON.stringify(payload)));
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  const data = await response.json<{ ok: boolean; referenceId: string; mailtoHref: string; nextSteps: string }>();
+  expect(data.ok).toBe(true);
+  expect(data.referenceId).toMatch(/^ref_[a-f0-9]{16}$/);
+  expect(data.nextSteps).toContain("redacted contract");
+  const draft = new URL(data.mailtoHref);
+  expect(draft.pathname).toBe("nitin@pistacks.com");
+  for (const field of [data.referenceId, payload.company, payload.email, payload.notes]) {
+    expect(draft.searchParams.get("body")).toContain(field);
+  }
+  const retry = await SELF.fetch(post(JSON.stringify(payload)));
+  expect(await retry.json()).toEqual(data);
+});
+
+it("rejects malformed and invalid input", async () => {
+  const bad = [{ email: "bad" }, { company: " " }, { requestType: "invalid" }, { service: "other" },
+    { notes: "x".repeat(3001) }, { billingSystemOrSource: [] }, { notes: "\ud800" }];
+  for (const body of ["{", "null", ...bad.map(change => JSON.stringify({ ...payload, ...change }))]) {
+    expect((await SELF.fetch(post(body))).status).toBe(400);
+  }
+});
+
+it("caps actual UTF-8 bytes even without content length", async () => {
+  const body = JSON.stringify({ ...payload, notes: "€".repeat(6000) });
+  expect((await SELF.fetch(post(body))).status).toBe(413);
+  const stream = new Response(body).body;
+  const request = new Request(endpoint, { method: "POST", body: stream });
+  expect((await worker.fetch(request, {} as Env)).status).toBe(413);
+});
+
+it("limits repeated malformed submissions per client", async () => {
+  const headers = { "CF-Connecting-IP": "192.0.2.40" };
+  for (let i = 0; i < 10; i++) expect((await worker.fetch(post("{", headers), {} as Env)).status).toBe(400);
+  expect((await worker.fetch(post("{", headers), {} as Env)).status).toBe(429);
+});
+
+it("reports only the public production invoice intent and omits buyer details", async () => {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+  try {
+    const body = JSON.stringify({ ...payload, service: "excel-sales-dashboard", requestType: "fixed_invoice" });
+    for (const [url, internal] of [[endpoint, "1"], [endpoint.replace("pistacks.com", "preview.test"), "0"], [endpoint, "0"]]) {
+      const ctx = createExecutionContext();
+      const req = post(body, { "x-ops-telemetry-test": "1", "X-PiStack-Internal": internal }, url);
+      const res = await worker.fetch(req, {} as Env, ctx);
+      expect(res.status).toBe(200);
+      expect(decodeURIComponent((await res.json<{ mailtoHref: string }>()).mailtoHref)).toContain("$299");
+      await waitOnExecutionContext(ctx);
+      if (url !== endpoint || internal === "1") expect(spy).not.toHaveBeenCalled();
+    }
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [url, init] = spy.mock.calls[0];
+    expect(url).toBe("https://ops.pistacks.com/v1/ingest");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      app: "pistack-site", kind: "funnel", stage: "lead_intent", route: "/api/v1/service-intake",
+      context: "excel-sales-dashboard:fixed_invoice",
+    });
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it("links all eight live workbenches from home and their product pages", async () => {
+  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  for (const name of ["ClearDeduct", "ClearDeal", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof"]) {
+    const slug = name.toLowerCase();
+    const href = `href="https://${slug}.pistacks.com"`;
+    expect(home).toContain(href);
+    expect(home).toContain(`href="/products/${slug}"`);
+    const product = await SELF.fetch("https://pistacks.com/products/" + slug);
+    expect(product.status).toBe(200);
+    const html = await product.text();
+    expect(html).toContain(`<h1>${name}</h1>`);
+    expect(html).toContain(href);
+    expect(html).not.toMatch(/polar\.sh/i);
+  }
+});
+
+it("preserves all four lifetime and sunset clauses byte for byte", async () => {
+  const html = await (await SELF.fetch("https://pistacks.com/terms")).text();
+  const section = html.slice(html.indexOf("    <h2>4. Lifetime Licenses"), html.indexOf("    <h2>5. AI-Metered"));
+  expect(section.match(/<li>/g)).toHaveLength(4);
+  expect(createHash("sha256").update(section).digest("hex")).toBe(
+    "d46da911b3e014f237e848aeb4a8917b412fb76975bbe66155d82e1f2151d1d4"
+  );
+});

@@ -1,3 +1,4 @@
+import { intakePath, renderIntake, serviceIntake } from "./serviceIntake";
 import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec } from "./atlassian-docs";
 import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
@@ -245,6 +246,50 @@ function renderLayout(opts: {
       grid-template-columns: 3fr 2fr;
       align-items: center;
       gap: clamp(2rem, 5vw, 5rem);
+    }
+    .excel-offer > * { min-width: 0; align-self: start; }
+    .intake {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-size: .94rem;
+    }
+    #scope-intake:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+      gap: .85rem;
+      scroll-margin-top: 5rem;
+    }
+    .intake .wide { grid-column: 1 / -1; }
+    .intake label { font-weight: 600; }
+    .intake :is(input,select,textarea) {
+      display: block;
+      width: 100%;
+      margin-top: .25rem;
+      padding: .55rem;
+      font: 400 1rem/1.4 system-ui;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--ink-muted);
+      border-radius: 6px;
+    }
+    .intake button { cursor: pointer; font-family: inherit; }
+    .intake p { margin: 0; color: var(--ink-secondary); }
+    .intake h2 { margin-top: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+    .intake [role=alert] { color: #942412; }
+    .intake [role=alert]:empty { display: none; }
+    .intake > a { display: inline-block; margin-top: .75rem; }
+    .intake-actions button:last-child {
+      font: inherit;
+      border: 0;
+      background: transparent;
+      text-decoration: underline;
+      padding: .5rem 0;
+    }
+    .intake-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
+    @media (max-width: 32rem) {
+      .excel-offer .renewal-actions { grid-template-columns: 1fr; }
     }
     .excel-offer .lead strong { white-space: nowrap; }
     .excel-offer + .block h3 { margin: 0 0 .5rem; }
@@ -747,7 +792,7 @@ function renderLayout(opts: {
         const target = e.target;
         if (!target || typeof target.closest !== 'function') return;
         const el = target.closest('a,button');
-        if (!el) return;
+        if (!el || el.hasAttribute('data-draft')) return;
         const href = el.getAttribute('href') || '';
         const explicitStage = el.getAttribute('data-ops-stage');
         // beacon.js owns these stages, even if a URL contains a pricing hint.
@@ -823,7 +868,7 @@ function renderProductCard(p: ProductEntry): string {
         <span class="status-pill">${esc(p.status)}</span>
       </div>
       <p class="product-summary">${esc(p.summary)}</p>
-      <div class="verifier-box"><strong>Verifier guarantee:</strong> ${esc(p.verifierDetail)}</div>
+      <div class="verifier-box">${p.rail === "workbenches" ? "" : "<strong>Verifier guarantee:</strong> "}${esc(p.verifierDetail)}</div>
     </div>
     <div class="product-actions">
       <a class="btn-primary" href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.actionLabel)}</a>
@@ -865,9 +910,10 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         <h1>Interactive Excel Sales Dashboard</h1>
         <p class="lead">Email your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
         <div class="renewal-actions">
-          <a class="btn-signal" href="${esc(EXCEL_SCOPE_CHECK)}" data-ops-stage="lead_intent" data-ops-context="excel-dashboard:scope_check">Request free scope check</a>
+          <a class="btn-signal" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
+        ${renderIntake("excel-sales-dashboard", esc(EXCEL_SCOPE_CHECK))}
         <p>Within 24 hours of complete intake, get an editable Excel dashboard you can refresh yourself and an independent check that monthly totals match your export to the cent.</p>
       </div>
       <aside class="service sample-proof">
@@ -929,9 +975,10 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
         <h1>ClearRenewal Revenue-Leakage Audit</h1>
         <p class="lead">Email 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
         <div class="renewal-actions">
-          <a class="btn-signal" href="${esc(RENEWAL_SCOPE_CHECK)}" data-ops-stage="lead_intent" data-ops-context="clearrenewal:scope_check">Request free scope check</a>
+          <a class="btn-signal" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
+        ${renderIntake("billing-leakage-audit", esc(RENEWAL_SCOPE_CHECK))}
         <p>We compare 1–5 signed B2B contracts with Stripe or Chargebee invoices and deliver an Excel audit and correction checklist within 48 hours of complete intake.</p>
       </div>
       <aside class="service sample-proof">
@@ -977,6 +1024,11 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
 function renderHomePage(origin: string, showAuditInstructions: boolean): string {
   const tabs: Array<{ id: string; label: string; filter: ProductEntry["rail"] | "all" }> = [
     { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
+    {
+      id: "workbenches",
+      label: "Conversational Verified Workbenches",
+      filter: "workbenches",
+    },
     {
       id: "finance",
       label: "EU Compliance, DPP & AP Recon",
@@ -1107,15 +1159,15 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
 
     <section class="block" id="comparison">
       <h2>Verifier &amp; Pricing Reference Matrix</h2>
-      <p class="section-intro">Compare deterministic verification guarantees, deployment rails, and self-serve pricing across the full PiStack catalog.</p>
+      <p class="section-intro">Compare checks, platforms and pricing across the full PiStack catalog.</p>
       <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper">
         <table class="matrix">
-          <caption id="matrix-caption">PiStack B2B Workflow Utilities — Verifiers &amp; Self-Serve Pricing</caption>
+          <caption id="matrix-caption">PiStack B2B Workflow Utilities — Checks &amp; Pricing</caption>
           <thead>
             <tr>
               <th scope="col">Product</th>
               <th scope="col">Platform Rail</th>
-              <th scope="col">Deterministic Verifier</th>
+              <th scope="col">Checks</th>
               <th scope="col">Pricing</th>
             </tr>
           </thead>
@@ -1232,7 +1284,7 @@ function renderProductPage(product: ProductEntry, origin: string): string {
       <span class="status-pill">${esc(product.status)}</span>
     </div>
     <p class="lead" style="margin-block: 0.75rem 1rem;">${esc(product.summary)}</p>
-    <div class="verifier-box"><strong>Deterministic verifier guarantee:</strong> ${esc(product.verifierDetail)}</div>
+    <div class="verifier-box">${product.rail === "workbenches" ? "" : "<strong>Deterministic verifier guarantee:</strong> "}${esc(product.verifierDetail)}</div>
     <div class="product-detail-actions">
       ${product.privatePreview
         ? '<a class="btn-primary" href="/support">Ask about availability</a>'
@@ -1262,7 +1314,7 @@ function renderProductPage(product: ProductEntry, origin: string): string {
   };
 
   return renderLayout({
-    title: `${product.name} — Deterministic Verifier & Pricing | PiStack`,
+    title: `${product.name} — ${product.rail === "workbenches" ? "Workbench" : "Deterministic Verifier"} & Pricing | PiStack`,
     description: `${product.summary} ${product.verifierDetail}`,
     canonicalPath: `/products/${product.slug}`,
     currentNav: "home",
@@ -1594,6 +1646,13 @@ export default {
       }
       const origin = env.SITE_ORIGIN || "https://pistacks.com";
       const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
+
+      if (url.pathname === intakePath) {
+        const response = await serviceIntake(request, ctx);
+        response.headers.set("Cache-Control", "no-store");
+        for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+        return response;
+      }
 
       if (request.method === "OPTIONS") {
         return new Response(null, {

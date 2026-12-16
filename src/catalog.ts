@@ -1,7 +1,7 @@
 export interface ProductEntry {
   readonly slug: string;
   readonly name: string;
-  readonly rail: "finance" | "agents" | "monday" | "atlassian" | "apify";
+  readonly rail: "workbenches" | "finance" | "agents" | "monday" | "atlassian" | "apify";
   readonly railLabel: string;
   readonly status: string;
   readonly primaryUrl: string;
@@ -113,7 +113,48 @@ function privateApifyActor(
   };
 }
 
+function workbench(name: string, summary: string, verifierDetail: string,
+  pricingSummary = "See the workbench for pricing"): ProductEntry {
+  const slug = name.toLowerCase();
+  return {
+    slug, name, summary, verifierDetail, pricingSummary,
+    rail: "workbenches",
+    railLabel: "Conversational Verified Workbenches",
+    status: "Live · Web",
+    primaryUrl: `https://${slug}.pistacks.com`,
+    actionLabel: `Open ${name}`,
+  };
+}
+
 export const PRODUCTS: readonly ProductEntry[] = [
+  workbench("ClearDeduct",
+    "Compare UNFI Natural and KeHE wholesale payments with your CPG invoices.",
+    "Review deductions and short payments to decide which differences to dispute.",
+    "$12/batch pay as you go · $49/mo · $129/mo"),
+  workbench("ClearDeal",
+    "Model debt service coverage (DSCR) for an SBA 7(a) loan on a small business acquisition.",
+    "Test financing assumptions and compare reported cash flow with bank records for proof of cash.",
+    "$199–$499/deal · Direct B2B invoice"),
+  workbench("ClearCosIng",
+    "Check a supplier ingredient revision across multiple cosmetic recipes against EU CosIng Annexes II–VI.",
+    "Review which formulas cross an ingredient threshold before accepting the revision.",
+    "$99/revision · Direct B2B invoice"),
+  workbench("ClearPO",
+    "Compare a supplier’s PDF invoice with your Shopify purchase order and receiving records.",
+    "Review differences between quantities ordered, received and billed before approving payment."),
+  workbench("ClearLevel",
+    "Compare subcontractor bids for construction site work side by side.",
+    "Identify gaps in scope and prepare requests for information (RFIs) before awarding the work."),
+  workbench("ClearLease",
+    "Reconcile a commercial lease with your rent roll. Mask personal information in your browser.",
+    "Review differences between lease terms and recorded rent before updating the roll."),
+  workbench("ClearCatalog",
+    "Compare Shopify catalog versions during a store handover.",
+    "Review changed entries and prepare an import-ready repair CSV for the store owner.",
+    "Lifetime license · $149 Solo / $249 Agency"),
+  workbench("ClearRoof",
+    "Compare a roofing contract with change orders and the payment trail.",
+    "Check prepaid decking allowances against extra charges before settling the balance."),
   {
     slug: "clearsheet-mcp",
     name: "ClearSheet MCP",

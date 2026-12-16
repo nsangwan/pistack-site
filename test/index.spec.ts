@@ -21,7 +21,14 @@ describe("pistacks.com Worker Suite Hub", () => {
     for (const query of ["", "?checkout=success"]) {
       const html = await (await SELF.fetch(`https://pistacks.com/services/${slug}${query}`)).text();
       expect(html).not.toMatch(/buy\.polar\.sh|polar|data-ops-stage="upgrade_click"/i);
-      expect(html).toMatch(/href="mailto:nitin@pistacks\.com\?[^"]+" [^>]*>Request free scope check<\/a>/);
+      expect(html).toContain('href="#scope-intake">Request free scope check</a>');
+      expect(html).toContain('<form id="scope-intake" action="/api/v1/service-intake" method="post"');
+      expect(html).toContain(`name="service" value="${slug}"`);
+      for (const name of ["company", "email", "requestType", "billingSystemOrSource", "notes"]) {
+        expect(html).toContain(`name="${name}"`);
+      }
+      expect(html).toContain("Or email nitin@pistacks.com directly");
+      expect(html).toContain("Copy scope summary");
       expect(html).toContain(`download href="/samples/${sample}" data-ops-stage="proof_click"`);
       const invoice = html.split("Already scoped? ")[1].split("</a>")[0];
       expect(invoice).toContain(`data-ops-stage="lead_intent" data-ops-context="services:${slug}">Request a fixed ${price} B2B invoice (ACH / SEPA / wire)`);
@@ -110,7 +117,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
     expect(html).toContain("Submitted to monday.com Marketplace");
-    expect(html).toContain("All Utilities (28)");
+    expect(html).toContain("All Utilities (36)");
     expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
@@ -239,7 +246,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
-    expect(llmsText).toContain("Product Directory (28)");
+    expect(llmsText).toContain("Product Directory (36)");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
     expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
     expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
@@ -258,7 +265,7 @@ describe("pistacks.com Worker Suite Hub", () => {
 
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardora</loc>");
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/clearsheet-mcp</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(28);
+    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(36);
 
     const keyRes = await SELF.fetch("https://pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -288,7 +295,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       endpoint: "https://clearsheet.pistacks.com/mcp",
       tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
     }));
-    expect(json.count).toBe(28);
+    expect(json.count).toBe(36);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.pistacks.com/mcp")).toBe(true);
     expect(json.mcp_servers).toHaveLength(9);
   });
