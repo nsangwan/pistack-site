@@ -754,7 +754,6 @@ function renderLayout(opts: {
         if (explicitStage === 'lead_intent' || explicitStage === 'proof_click') return;
         const isUpgrade =
           explicitStage === 'upgrade_click' ||
-          href.includes('buy.polar.sh') ||
           href.includes('/pricing') ||
           el.hasAttribute('data-ops-upgrade');
         if (isUpgrade) {
@@ -835,8 +834,16 @@ function renderProductCard(p: ProductEntry): string {
 }
 
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
+
+function renderInvoiceRequest(service: string, price: number, path: string): string {
+  const subject = `${service} — Request a fixed $${price} B2B invoice`;
+  const body = `I confirm the agreed scope for ${service}. Please send a fixed $${price} B2B invoice.\r\n\r\n` +
+    "Confirmed scope: \r\nCompany name: \r\nBilling address: \r\nBilling email: \r\nPreferred payment method (ACH / SEPA / wire): ";
+  const href = `mailto:nitin@pistacks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `<p>Already scoped? <a href="${esc(href)}" data-ops-stage="lead_intent" data-ops-context="services:${esc(path.slice("/services/".length))}">Request a fixed $${price} B2B invoice (ACH / SEPA / wire)</a></p>`;
+}
+
 const EXCEL_PATH = "/services/excel-sales-dashboard";
-const EXCEL_CHECKOUT = "https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9";
 const EXCEL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
   encodeURIComponent("Excel Sales Dashboard — Free 5-Row Scope Check") +
   "&body=" + encodeURIComponent("Column headers and 5 masked rows:\r\n\r\nExpected total: \r\nTwo desired breakdowns: ");
@@ -851,7 +858,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
     mainHtml: `
     ${checkoutReturn ? `<aside class="audit-confirmation" role="status">
       <h2>Next step after checkout</h2>
-      <p>Email your redacted export and Polar order ID to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Include your returns rule and desired breakdowns. The 24-hour clock starts once intake is complete.</p>
+      <p>Email your redacted export and invoice or reference number to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Include your returns rule and desired breakdowns. The 24-hour clock starts once intake is complete.</p>
     </aside>` : ""}
     <section class="hero excel-offer">
       <div>
@@ -894,12 +901,10 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
       </div>
       <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
-      <p>Already scoped? <a href="${EXCEL_CHECKOUT}" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard">Pay $299 via Polar Checkout</a></p>
+      ${renderInvoiceRequest("Excel Sales Dashboard", 299, EXCEL_PATH)}
     </section>`,
   });
 }
-
-const RENEWAL_CHECKOUT = "https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4";
 
 const RENEWAL_PATH = "/services/billing-leakage-audit";
 const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
@@ -907,7 +912,7 @@ const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
   "&body=" + encodeURIComponent("Please check the scope for 1 redacted contract and the matching CSV column headers.\r\n\r\nCSV column headers: ");
 const RENEWAL_INTAKE = `<aside class="audit-confirmation" role="status" aria-labelledby="audit-next">
   <h2 id="audit-next">Next step after checkout</h2>
-  <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your Polar order ID to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
+  <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your invoice or reference number to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
 </aside>`;
 
 function renderRenewalService(origin: string, checkoutReturn: boolean): string {
@@ -959,7 +964,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
-      <p>Already scoped? <a href="${RENEWAL_CHECKOUT}" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit">Pay $399 via Polar Checkout</a></p>
+      ${renderInvoiceRequest("ClearRenewal Revenue-Leakage Audit", 399, RENEWAL_PATH)}
     </section>
     <section class="block">
       <h2>Redaction &amp; Privacy Protocol</h2>

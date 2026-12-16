@@ -1,8 +1,39 @@
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
+import { PRODUCTS } from "../src/catalog";
 import worker from "../src/index";
 
 describe("pistacks.com Worker Suite Hub", () => {
+  it("keeps Polar checkout links on software cards and out of services", async () => {
+    const html = await (await SELF.fetch("https://pistacks.com/")).text();
+    expect(html.split('id="services"')[1].split("</section>")[0]).not.toMatch(/polar/i);
+    const software = PRODUCTS.filter(p => p.checkoutUrl?.startsWith("https://buy.polar.sh/"));
+    expect(software).toHaveLength(7);
+    for (const product of software) {
+      expect(html).toContain(`href="${product.checkoutUrl}" data-ops-stage="upgrade_click" data-ops-context="pro:${product.slug}"`);
+    }
+  });
+
+  it.each([
+    ["excel-sales-dashboard", "Excel Sales Dashboard", "$299", "excel-sales-dashboard-sample.xlsx"],
+    ["billing-leakage-audit", "ClearRenewal Revenue-Leakage Audit", "$399", "clearrenewal-leakage-audit-sample.xlsx"],
+  ])("offers email scoping, sample and invoicing on %s", async (slug, service, price, sample) => {
+    for (const query of ["", "?checkout=success"]) {
+      const html = await (await SELF.fetch(`https://pistacks.com/services/${slug}${query}`)).text();
+      expect(html).not.toMatch(/buy\.polar\.sh|polar|data-ops-stage="upgrade_click"/i);
+      expect(html).toMatch(/href="mailto:nitin@pistacks\.com\?[^"]+" [^>]*>Request free scope check<\/a>/);
+      expect(html).toContain(`download href="/samples/${sample}" data-ops-stage="proof_click"`);
+      const invoice = html.split("Already scoped? ")[1].split("</a>")[0];
+      expect(invoice).toContain(`data-ops-stage="lead_intent" data-ops-context="services:${slug}">Request a fixed ${price} B2B invoice (ACH / SEPA / wire)`);
+      const mail = new URL(/href="([^"]+)"/.exec(invoice)![1].replaceAll("&amp;", "&"));
+      expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
+      expect(mail.searchParams.get("subject")).toBe(`${service} — Request a fixed ${price} B2B invoice`);
+      for (const field of ["Confirmed scope", "Company name", "Billing address", "Billing email"]) {
+        expect(mail.searchParams.get("body")).toContain(field);
+      }
+    }
+  });
+
   it.each([
     ["www.pistacks.com", "pistacks.com"],
     ["pistack.preps.in", "pistacks.com"],
@@ -116,7 +147,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     const banner = (await res.text()).split('<section class="hero">')[0];
     expect(banner).toContain('class="audit-confirmation"');
     expect(banner).toContain("mailto:nitin@pistacks.com");
-    expect(banner).toContain("Polar order ID");
+    expect(banner).toContain("invoice or reference number");
     expect(banner).toContain("1–5 redacted signed agreement PDFs");
     expect(banner).toContain("subscription or invoice CSV");
     expect(banner).toContain("48-hour clock");

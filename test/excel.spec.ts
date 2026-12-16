@@ -17,10 +17,10 @@ it("offers the one-time build, sample and free scope check with explicit limits"
     "No live production database access required", "synthetic demo data", sample,
     "$2,039.45", "$2,606.05", "$4,645.50", "RET-2026-041",
   ]) expect(html).toContain(text);
-  expect(html).not.toContain("Polar order ID");
+  expect(html).not.toContain("invoice or reference number");
 });
 
-it("pairs free scoping with the sample and reserves checkout for the end of the build details", async () => {
+it("pairs free scoping with the sample and reserves the invoice request for the end of the build details", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
   expect(hero).toContain("5 masked rows");
@@ -41,9 +41,7 @@ it("pairs free scoping with the sample and reserves checkout for the end of the 
   expect(html.split(sample)).toHaveLength(2);
 
   const details = html.split("<h2>What the $299 build covers</h2>")[1].split("</section>")[0];
-  expect(details.trim()).toMatch(/Already scoped\? <a [^>]+>Pay \$299 via Polar Checkout<\/a><\/p>$/);
-  expect(details).toContain('href="https://buy.polar.sh/polar_cl_doGrk9s0hCEV4HJxHKoRdLbMvVSYxcIyyA0iu2XOaw9" data-product-id="7172ca20-44a0-4ca6-9988-ce18eab055a8" data-ops-stage="upgrade_click" data-ops-context="services:excel-sales-dashboard"');
-  expect(html.match(/data-ops-stage="upgrade_click"/g)).toHaveLength(1);
+  expect(details.trim()).toMatch(/Already scoped\? <a [^>]+>Request a fixed \$299 B2B invoice [^<]+<\/a><\/p>$/);
 });
 
 it("shows uncached intake instructions on checkout return", async () => {
@@ -51,7 +49,7 @@ it("shows uncached intake instructions on checkout return", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("no-store");
   const html = await response.text();
-  expect(html).toContain("redacted export and Polar order ID");
+  expect(html).toContain("redacted export and invoice or reference number");
   expect(html).toContain('href="mailto:nitin@pistacks.com"');
   expect(html).toContain("24-hour clock starts once intake is complete");
 });

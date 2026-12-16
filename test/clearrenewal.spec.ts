@@ -7,27 +7,26 @@ const origin = "https://pistacks.com";
 const path = "/services/billing-leakage-audit";
 const sample = "/samples/clearrenewal-leakage-audit-sample.xlsx";
 
-it("offers a tracked audit checkout, redacted scope check and synthetic proof", async () => {
+it("offers a fixed-price audit, redacted scope check and synthetic proof", async () => {
   const response = await SELF.fetch(origin + path);
   expect(response.status).toBe(200);
   const html = await response.text();
   for (const text of [
-    'href="https://buy.polar.sh/polar_cl_yrr4zKLjxcOf7KrYX2XFYAYXW26YTNMMAyE4c39Qtv4" data-ops-stage="upgrade_click" data-ops-context="services:billing-leakage-audit"',
     "within 48 hours of complete intake", "delete your files", "or guarantee recovery",
     "synthetic demo data", "$399", "$20,700", "$1,725", "$2,400",
     "Redaction &amp; Privacy Protocol", "No Stripe API credentials",
     `download href="${sample}"`,
   ]) expect(html).toContain(text);
-  expect(html).not.toContain("Polar order ID");
+  expect(html).not.toContain("invoice or reference number");
 });
 
-it("leads with free scoping and adjacent workbook proof before Polar checkout", async () => {
+it("leads with free scoping and adjacent workbook proof before the invoice request", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
   expect(hero).toContain("1 redacted contract and the matching CSV column headers for a free scope check");
   expect(hero).toContain("No upfront payment");
   expect(hero).toContain("optional fixed $399 invoice only after scoping");
-  expect(html.indexOf("https://buy.polar.sh/")).toBeGreaterThan(html.indexOf(hero) + hero.length);
+  expect(html.indexOf("Already scoped?")).toBeGreaterThan(html.indexOf(hero) + hero.length);
   const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
   expect(links).toHaveLength(2);
@@ -43,7 +42,6 @@ it("leads with free scoping and adjacent workbook proof before Polar checkout", 
   expect(proof).toContain(`download href="${sample}"`);
   expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook"');
   expect(proof).not.toMatch(/lead_intent|upgrade_click|data-ops-upgrade|data-ops-lead/);
-  expect(html.match(/data-ops-stage="upgrade_click"/g)).toHaveLength(1);
 });
 
 it("shows uncached instructions after checkout", async () => {
@@ -51,7 +49,7 @@ it("shows uncached instructions after checkout", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("no-store");
   const banner = (await response.text()).split('<section class="hero')[0];
-  for (const text of ["Next step after checkout", "1–5 redacted", "Stripe or Chargebee", "Polar order ID",
+  for (const text of ["Next step after checkout", "1–5 redacted", "Stripe or Chargebee", "invoice or reference number",
     "mailto:nitin@pistacks.com", "48-hour clock starts once intake is complete"]) {
     expect(banner).toContain(text);
   }
