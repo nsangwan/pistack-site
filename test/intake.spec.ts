@@ -159,7 +159,7 @@ it("discloses optional AI processing and intake email on the privacy page", asyn
   const html = await (await SELF.fetch("https://pistacks.com/privacy")).text();
   for (const phrase of ["ClearLease and ClearDeal", "mask personal identifiers (PII) in your browser",
     "ClearFiduciary", "export PDF pages as PNG or JPEG images", "Redact sensitive identifiers",
-    "zero-upload local CSV mode", "paid OpenAI Vision API", "gpt-5.4-mini", "store: false", "Cloudflare Workers AI",
+    "zero-upload local CSV mode", "paid OpenAI Vision API", "gpt-5.4-mini", "response storage turned off", "Cloudflare Workers AI",
     "Neither OpenAI nor Cloudflare", "service request"]) expect(html).toContain(phrase);
-  expect(html).not.toMatch(/gemini/i);
+  expect(html).not.toMatch(/gemini|store:\s*false/i);
 });

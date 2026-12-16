@@ -1437,7 +1437,7 @@ function renderPrivacyPage(origin: string): string {
     <p>For ClearFiduciary, export PDF pages as PNG or JPEG images. Redact sensitive identifiers on each page in your browser and review the images before sending them for extraction. The original PDF stays on your device.</p>
     <p>ClearFiduciary also offers a zero-upload local CSV mode. You can reconcile statements and ledgers in your browser without sending the data to PiStack or an AI provider.</p>
     <h2>Optional AI extraction and co-pilot features</h2>
-    <p>When you use these features, the workbench sends relevant document pages, text or questions to the provider that handles the task. For scanned documents, we use the paid OpenAI Vision API (<code>gpt-5.4-mini</code>) with <code>store: false</code> to disable response storage. OpenAI may still retain limited logs for abuse monitoring. Some workbenches use Cloudflare Workers AI for extraction or co-pilot assistance.</p>
+    <p>When you use these features, the workbench sends relevant document pages, text or questions to the provider that handles the task. For scanned documents, we use the paid OpenAI Vision API (<code>gpt-5.4-mini</code>) with response storage turned off. OpenAI may still retain limited logs for abuse monitoring. Some workbenches use Cloudflare Workers AI for extraction or co-pilot assistance.</p>
     <p>Neither OpenAI nor Cloudflare uses these inputs or outputs to train models.</p>
     <h2>No Training on Customer Data</h2>
     <p>Customer documents, invoices, financial ledgers, and board items are never sold, shared with advertisers, or used to train foundation models. Atlassian Forge apps execute strictly inside Atlassian's cloud infrastructure with zero external egress.</p>
