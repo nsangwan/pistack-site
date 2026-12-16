@@ -107,7 +107,7 @@ it("reports only the public production invoice intent and omits buyer details", 
 
 it("links live workbenches from home and their product pages", async () => {
   const home = await (await SELF.fetch("https://pistacks.com/")).text();
-  for (const name of ["ClearDeduct", "ClearDeal", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid"]) {
+  for (const name of ["ClearDeduct", "ClearDeal", "ClearFiduciary", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid"]) {
     const slug = name.toLowerCase();
     const href = `href="https://${slug}.pistacks.com"`;
     expect(home).toContain(href);
@@ -119,6 +119,23 @@ it("links live workbenches from home and their product pages", async () => {
     expect(html).toContain(href);
     expect(html).not.toMatch(/polar\.sh/i);
   }
+});
+
+it.each([
+  ["clearfiduciary", "$149/file (capped 150 pages)"],
+  ["clearpo", "$79/mo"],
+  ["clearlevel", "$149/mo"],
+  ["clearlease", "$299/building"],
+  ["clearroof", "$29/report"],
+])("shows direct invoice pricing on the %s profile", async (slug, price) => {
+  const html = await (await SELF.fetch("https://pistacks.com/products/" + slug)).text();
+  expect(html).toContain(price + " · Direct B2B invoice");
+});
+
+it.each(["billing-leakage-audit", "excel-sales-dashboard"])("keeps Polar checkout off the entire %s page", async slug => {
+  const response = await SELF.fetch("https://pistacks.com/services/" + slug);
+  expect(response.status).toBe(200);
+  expect(await response.text()).not.toMatch(/buy\.polar\.sh/i);
 });
 
 it("preserves all four lifetime and sunset clauses byte for byte", async () => {
@@ -140,7 +157,9 @@ it("links the ClearInvoice and ClearSheet workbenches with their existing profil
 
 it("discloses optional AI processing and intake email on the privacy page", async () => {
   const html = await (await SELF.fetch("https://pistacks.com/privacy")).text();
-  for (const phrase of ["paid OpenAI Vision API", "gpt-5.4-mini", "store: false", "Cloudflare Workers AI",
+  for (const phrase of ["ClearLease and ClearDeal", "mask personal identifiers (PII) in your browser",
+    "ClearFiduciary", "export PDF pages as PNG or JPEG images", "Redact sensitive identifiers",
+    "zero-upload local CSV mode", "paid OpenAI Vision API", "gpt-5.4-mini", "store: false", "Cloudflare Workers AI",
     "Neither OpenAI nor Cloudflare", "service request"]) expect(html).toContain(phrase);
   expect(html).not.toMatch(/gemini/i);
 });

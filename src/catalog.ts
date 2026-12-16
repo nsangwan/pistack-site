@@ -114,7 +114,7 @@ function privateApifyActor(
 }
 
 function workbench(name: string, summary: string, verifierDetail: string,
-  pricingSummary = "See the workbench for pricing"): ProductEntry {
+  pricingSummary: string): ProductEntry {
   const slug = name.toLowerCase();
   return {
     slug, name, summary, verifierDetail, pricingSummary,
@@ -135,19 +135,26 @@ export const PRODUCTS: readonly ProductEntry[] = [
     "Model debt service coverage (DSCR) for an SBA 7(a) loan on a small business acquisition.",
     "Test financing assumptions and compare reported cash flow with bank records for proof of cash.",
     "$199–$499/deal · Direct B2B invoice"),
+  workbench("ClearFiduciary",
+    "Reconcile California decedent's estate bank statements and draft cash ledgers under Probate Code §§1061–1062. Redact sensitive identifiers in your browser before extraction.",
+    "Checks per-account opening-to-closing continuity and Charges = Credits balances line by line without plugging residuals, with optional zero-upload local CSV mode.",
+    "$149/file (capped 150 pages) · Direct B2B invoice"),
   workbench("ClearCosIng",
     "Check a supplier ingredient revision across multiple cosmetic recipes against EU CosIng Annexes II–VI.",
     "Review which formulas cross an ingredient threshold before accepting the revision.",
     "$99/revision · Direct B2B invoice"),
   workbench("ClearPO",
     "Compare a supplier’s PDF invoice with your Shopify purchase order and receiving records.",
-    "Review differences between quantities ordered, received and billed before approving payment."),
+    "Review differences between quantities ordered, received and billed before approving payment.",
+    "$79/mo · Direct B2B invoice"),
   workbench("ClearLevel",
     "Compare subcontractor bids for construction site work side by side.",
-    "Identify gaps in scope and prepare requests for information (RFIs) before awarding the work."),
+    "Identify gaps in scope and prepare requests for information (RFIs) before awarding the work.",
+    "$149/mo · Direct B2B invoice"),
   workbench("ClearLease",
     "Reconcile a commercial lease with your rent roll. Mask personal information in your browser.",
-    "Review differences between lease terms and recorded rent before updating the roll."),
+    "Review differences between lease terms and recorded rent before updating the roll.",
+    "$299/building · Direct B2B invoice"),
   workbench("ClearCatalog",
     "Compare Shopify catalog versions during a store handover.",
     "Review changed entries and prepare an import-ready repair CSV for the store owner.",
@@ -158,7 +165,8 @@ export const PRODUCTS: readonly ProductEntry[] = [
     "$129/mo for up to 3 kitchens · $249/mo for up to 10"),
   workbench("ClearRoof",
     "Compare a roofing contract with change orders and the payment trail.",
-    "Check prepaid decking allowances against extra charges before settling the balance."),
+    "Check prepaid decking allowances against extra charges before settling the balance.",
+    "$29/report · Direct B2B invoice"),
   {
     slug: "clearsheet-mcp",
     name: "ClearSheet MCP",
