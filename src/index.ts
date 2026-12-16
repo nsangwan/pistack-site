@@ -1393,13 +1393,23 @@ function renderPrivacyPage(origin: string): string {
 function renderTermsPage(origin: string): string {
   const mainHtml = `<div class="prose">
     <h1>Terms of Service</h1>
-    <p><strong>Effective Date:</strong> December 13, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
+    <p><strong>Effective Date:</strong> December 16, 2026 · <strong>Publisher:</strong> PiStack, operated by Nitin Sangwan (<a href="mailto:hello@pistacks.com">hello@pistacks.com</a>)</p>
     <h2>1. License &amp; Permitted Use</h2>
     <p>PiStack grants subscribing organizations and free-tier evaluators a non-exclusive, revocable license to access our web applications, MCP endpoints, and marketplace integrations for lawful B2B operational workflows.</p>
     <h2>2. Deterministic Previews &amp; Customer Responsibility</h2>
     <p>While PiStack utilities run deterministic syntax, checksum, and mathematical verifiers before emitting outputs, customers remain responsible for reviewing Before/After dry-run previews and ensuring tax, regulatory, and accounting filings match their jurisdiction's legal requirements.</p>
     <h2>3. Subscriptions, Renewals &amp; Refunds</h2>
-    <p>Paid subscriptions and one-time B2B setup or audit invoices are processed through our authorized payment partners (Polar.sh, Razorpay, Atlassian Marketplace, or monday.com Marketplace) and subscriptions may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> within 14 days of an initial charge if a utility or deliverable fails to perform as documented; approved refunds are processed back to the original payment method within 5–7 business days.</p>
+    <p>Paid subscriptions and one-time B2B setup or audit invoices are processed through our authorized payment partners (Polar.sh, Wise Business, Razorpay, Atlassian Marketplace, or monday.com Marketplace) and subscriptions may be canceled at any time prior to the next renewal cycle. Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a> within 14 days of an initial charge if a utility or deliverable fails to perform as documented; approved refunds are processed back to the original payment method within 5–7 business days.</p>
+    <h2>4. Lifetime Licenses (100% Deterministic Products Only)</h2>
+    <p>Where PiStack offers a one-time "Lifetime" or perpetual license ("LTD"), that license applies strictly to 100% deterministic software products with no bundled cloud AI inference or paid third-party data feeds:</p>
+    <ul>
+      <li><strong>Product lifetime, not company lifetime:</strong> "Lifetime" means the active commercial operating lifetime of the licensed product version, with a minimum hosted-availability commitment of 12 months from the purchase date. It is not a personal or perpetual corporate guarantee if the product or business winds down.</li>
+      <li><strong>Version &amp; update scope:</strong> A one-time LTD covers perpetual use of the purchased major version (<code>v1.x</code>) and 12 months of bug fixes and compatibility updates. Future major rewrites, new paid modules, or optional hosted AI add-ons are excluded unless separately purchased.</li>
+      <li><strong>Sunset &amp; offline fallback:</strong> If PiStack discontinues or sunsets an LTD product, we will provide at least 30 days' advance notice to registered buyers and deliver a license-free offline or self-hostable final build of the purchased deterministic version (or, if discontinued within 12 months of purchase, a pro-rated refund for the unused portion of that 12-month period). Delivery of that final build or pro-rated refund satisfies PiStack's full lifetime obligation.</li>
+      <li><strong>No bundled variable costs:</strong> LTD licenses exclude hosted LLM/vision tokens, metered third-party APIs, and abusive automated scraping; fair-use rate limits apply to hosted endpoints.</li>
+    </ul>
+    <h2>5. AI-Metered &amp; Public-Data Usage Caps</h2>
+    <p>Products incorporating built-in LLM/vision processing or recurring public-registry data synchronization are offered only on per-job, prepaid credit-pack, or capped recurring plans (never as unlimited lifetime deals). Each plan specifies explicit job counts, document/page limits, or per-job token caps; usage beyond plan caps pauses cleanly until renewal or purchase of a top-up credit pack.</p>
   </div>`;
 
   return renderLayout({

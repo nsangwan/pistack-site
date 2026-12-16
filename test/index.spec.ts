@@ -221,6 +221,13 @@ describe("pistacks.com Worker Suite Hub", () => {
         expect(html).toContain("io.github.nsangwan/clearsheet-mcp");
         expect(html).toContain("9 deterministic verification");
       }
+      if (path === "/terms") {
+        expect(html).toContain("Lifetime Licenses (100% Deterministic Products Only)");
+        expect(html).toContain("Product lifetime, not company lifetime");
+        expect(html).toContain("license-free offline or self-hostable final build");
+        expect(html).toContain("AI-Metered &amp; Public-Data Usage Caps");
+        expect(html).toContain("Wise Business");
+      }
     }
   });
 
