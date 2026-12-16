@@ -47,15 +47,41 @@ it("sends the validated request to Nitin with a safe reply address", async () =>
   });
 });
 
-it.each(["error", "internal"])("keeps a usable unsent draft on %s", async mode => {
-  const send = vi.fn().mockRejectedValue(new Error("unavailable"));
-  const request = post(JSON.stringify(payload), mode === "internal" ? { "X-PiStack-Internal": "1" } : {});
-  const response = await worker.fetch(request, { INTAKE_EMAIL: { send } } as unknown as Env);
-  expect(response.status).toBe(200);
-  expect(send).toHaveBeenCalledTimes(mode === "internal" ? 0 : 1);
-  const data = await response.json<{ mailtoHref: string }>();
-  expect(data).toMatchObject({ ok: true, delivered: false, nextSteps: expect.stringContaining("hasn’t been sent") });
-  expect(new URL(data.mailtoHref).searchParams.get("body")).toContain(payload.notes);
+it.each(["rejected send", "missing binding"])("keeps the draft and reports only a scrubbed error on %s", async mode => {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+  try {
+    const send = vi.fn().mockRejectedValue(new Error(JSON.stringify(payload)));
+    const env = mode === "missing binding" ? {} : { INTAKE_EMAIL: { send } };
+    const ctx = createExecutionContext();
+    const request = post(JSON.stringify(payload), { "x-ops-telemetry-test": "1" });
+    const response = await worker.fetch(request, env as unknown as Env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(response.status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(mode === "missing binding" ? 0 : 1);
+    const data = await response.json<{ referenceId: string; mailtoHref: string }>();
+    expect(data).toMatchObject({ ok: true, delivered: false, nextSteps: expect.stringContaining("hasn’t been sent") });
+    const draft = new URL(data.mailtoHref);
+    expect(draft.protocol).toBe("mailto:");
+    expect(draft.pathname).toBe("nitin@pistacks.com");
+    expect(draft.searchParams.get("body")).toContain(payload.notes);
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    const calls = spy.mock.calls;
+    const ops = calls.find(([url]) => url === "https://ops.pistacks.com/v1/ingest");
+    const sentry = calls.find(([url]) => String(url).includes(".sentry.io/api/"));
+    const message = `Intake email delivery failed for ${payload.service} (${data.referenceId})`;
+    expect(JSON.parse(String(ops?.[1]?.body))).toEqual({
+      app: "pistack-site", kind: "error", route: "/api/v1/service-intake",
+      errorName: "IntakeEmailDeliveryError", message,
+    });
+    const event = JSON.parse(String(sentry?.[1]?.body).split("\n")[2]);
+    expect(event.exception.values).toEqual([{ type: "IntakeEmailDeliveryError", value: message }]);
+    for (const [, init] of calls) {
+      expect(String(init?.body)).not.toMatch(/lead_intent|buyer\+test|Demo & Co|3 contracts|Stripe/);
+    }
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 it("rejects malformed and invalid input", async () => {
@@ -84,12 +110,18 @@ it("reports only the public production invoice intent and omits buyer details", 
   const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
   try {
     const body = JSON.stringify({ ...payload, service: "excel-sales-dashboard", requestType: "fixed_invoice" });
+    const send = vi.fn().mockResolvedValue({ messageId: "test" });
+    const env = { INTAKE_EMAIL: { send } } as unknown as Env;
     for (const [url, internal] of [[endpoint, "1"], [endpoint.replace("pistacks.com", "preview.test"), "0"], [endpoint, "0"]]) {
+      send.mockClear();
       const ctx = createExecutionContext();
       const req = post(body, { "x-ops-telemetry-test": "1", "X-PiStack-Internal": internal }, url);
-      const res = await worker.fetch(req, {} as Env, ctx);
+      const res = await worker.fetch(req, env, ctx);
       expect(res.status).toBe(200);
-      expect(decodeURIComponent((await res.json<{ mailtoHref: string }>()).mailtoHref)).toContain("$299");
+      const data = await res.json<{ delivered: boolean; mailtoHref: string }>();
+      expect(data.delivered).toBe(internal !== "1");
+      expect(send).toHaveBeenCalledTimes(internal === "1" ? 0 : 1);
+      expect(decodeURIComponent(data.mailtoHref)).toContain("$299");
       await waitOnExecutionContext(ctx);
       if (url !== endpoint || internal === "1") expect(spy).not.toHaveBeenCalled();
     }

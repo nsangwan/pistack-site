@@ -121,8 +121,14 @@ export async function serviceIntake(request: Request, env: Env, ctx?: ExecutionC
     : "Your request hasn’t been sent. " + fallback;
 
   if (new URL(request.url).hostname === "pistacks.com" && !internal) {
-    emitOps(ctx, request, { app: OPS_APP, kind: "funnel", stage: "lead_intent",
-      route: intakePath, context: service + ":" + requestType });
+    if (delivered) {
+      emitOps(ctx, request, { app: OPS_APP, kind: "funnel", stage: "lead_intent",
+        route: intakePath, context: service + ":" + requestType });
+    } else {
+      emitOps(ctx, request, { app: OPS_APP, kind: "error", route: intakePath,
+        errorName: "IntakeEmailDeliveryError",
+        message: `Intake email delivery failed for ${service} (${referenceId})` });
+    }
   }
   return Response.json({ ok: true, referenceId, delivered, nextSteps, mailtoHref });
 }
