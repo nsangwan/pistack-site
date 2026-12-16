@@ -475,7 +475,10 @@ function renderLayout(opts: {
       background: #272C38;
       color: var(--surface);
     }
-    .btn-signal {
+    .btn-signal, .btn-secondary, #scope-intake button[type="submit"] {
+      min-height: 44px;
+    }
+    .btn-signal, .btn-secondary {
       display: inline-flex;
       align-items: center;
       background: var(--signal);
@@ -487,6 +490,8 @@ function renderLayout(opts: {
       padding: 0.46rem 0.8rem;
       border-radius: 8px;
     }
+    .btn-secondary { background: var(--surface); }
+    .btn-secondary:hover { background: var(--line); color: var(--ink); }
     .btn-signal:hover {
       background: #F2C700;
       color: var(--ink);
@@ -885,12 +890,8 @@ function renderProductCard(p: ProductEntry, panel: string): string {
 
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
 
-function renderInvoiceRequest(service: string, price: number, path: string): string {
-  const subject = `${service} — Request a fixed $${price} B2B invoice`;
-  const body = `I confirm the agreed scope for ${service}. Please send a fixed $${price} B2B invoice.\r\n\r\n` +
-    "Confirmed scope: \r\nCompany name: \r\nBilling address: \r\nBilling email: \r\nPreferred payment method (ACH / SEPA / wire): ";
-  const href = `mailto:nitin@pistacks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  return `<p>Already scoped? <a href="${esc(href)}" data-ops-stage="lead_intent" data-ops-context="services:${esc(path.slice("/services/".length))}">Request a fixed $${price} B2B invoice (ACH / SEPA / wire)</a></p>`;
+function renderInvoiceRequest(price: number, path: string): string {
+  return `<p>Already scoped? <a href="#scope-intake" data-select-request="invoice" data-ops-stage="lead_intent" data-ops-context="services:${esc(path.slice("/services/".length))}">Request a fixed $${price} B2B invoice (ACH / SEPA / wire)</a></p>`;
 }
 
 const EXCEL_PATH = "/services/excel-sales-dashboard";
@@ -915,7 +916,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         <h1>Interactive Excel Sales Dashboard</h1>
         <p class="lead">Start with the form below. Then share your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
         <div class="renewal-actions">
-          <a class="btn-signal" href="#scope-intake">Request free scope check</a>
+          <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
         ${renderIntake("excel-sales-dashboard", esc(EXCEL_SCOPE_CHECK))}
@@ -952,7 +953,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
       </div>
       <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
-      ${renderInvoiceRequest("Excel Sales Dashboard", 299, EXCEL_PATH)}
+      ${renderInvoiceRequest(299, EXCEL_PATH)}
     </section>`,
   });
 }
@@ -980,7 +981,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
         <h1>ClearRenewal Revenue-Leakage Audit</h1>
         <p class="lead">Start with the form below. Then share 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
         <div class="renewal-actions">
-          <a class="btn-signal" href="#scope-intake">Request free scope check</a>
+          <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
         </div>
         ${renderIntake("billing-leakage-audit", esc(RENEWAL_SCOPE_CHECK))}
@@ -1016,7 +1017,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
-      ${renderInvoiceRequest("ClearRenewal Revenue-Leakage Audit", 399, RENEWAL_PATH)}
+      ${renderInvoiceRequest(399, RENEWAL_PATH)}
     </section>
     <section class="block">
       <h2>Redaction &amp; Privacy Protocol</h2>

@@ -31,7 +31,8 @@ it("pairs free scoping with the sample and reserves the invoice request for the 
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
   expect(links).toHaveLength(2);
   const [scope, proof] = links;
-  expect(scope).toContain('class="btn-signal"');
+  expect(scope).toContain('class="btn-secondary"');
+  expect(scope).not.toContain("btn-signal");
   expect(scope).toContain('href="#scope-intake"');
   const fallback = hero.split(">Or email nitin@pistacks.com directly")[0].split("<a ").pop()!;
   const mail = new URL(/href="([^"]+)"/.exec(fallback)![1].replaceAll("&amp;", "&"));

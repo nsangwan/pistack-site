@@ -15,9 +15,9 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it.each([
-    ["excel-sales-dashboard", "Excel Sales Dashboard", "$299", "excel-sales-dashboard-sample.xlsx"],
-    ["billing-leakage-audit", "ClearRenewal Revenue-Leakage Audit", "$399", "clearrenewal-leakage-audit-sample.xlsx"],
-  ])("offers email scoping, sample and invoicing on %s", async (slug, service, price, sample) => {
+    ["excel-sales-dashboard", "$299", "excel-sales-dashboard-sample.xlsx"],
+    ["billing-leakage-audit", "$399", "clearrenewal-leakage-audit-sample.xlsx"],
+  ])("offers inline scoping, sample and invoicing on %s", async (slug, price, sample) => {
     for (const query of ["", "?checkout=success"]) {
       const html = await (await SELF.fetch(`https://pistacks.com/services/${slug}${query}`)).text();
       expect(html).not.toMatch(/buy\.polar\.sh|polar|data-ops-stage="upgrade_click"/i);
@@ -35,12 +35,14 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain(`download href="/samples/${sample}" data-ops-stage="proof_click"`);
       const invoice = html.split("Already scoped? ")[1].split("</a>")[0];
       expect(invoice).toContain(`data-ops-stage="lead_intent" data-ops-context="services:${slug}">Request a fixed ${price} B2B invoice (ACH / SEPA / wire)`);
-      const mail = new URL(/href="([^"]+)"/.exec(invoice)![1].replaceAll("&amp;", "&"));
-      expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
-      expect(mail.searchParams.get("subject")).toBe(`${service} — Request a fixed ${price} B2B invoice`);
-      for (const field of ["Confirmed scope", "Company name", "Billing address", "Billing email"]) {
-        expect(mail.searchParams.get("body")).toContain(field);
-      }
+      expect(invoice).toContain('href="#scope-intake" data-select-request="invoice"');
+      expect(invoice).not.toContain("mailto:");
+      expect(html).toContain(`<option value="fixed_invoice">Fixed ${price} B2B invoice</option>`);
+      const receipt = html.split('<div id="intake-result"')[1].split('</div>')[0];
+      const links = receipt.match(/<a [^>]+>/g);
+      expect(links).toHaveLength(2);
+      for (const link of links!) expect(link).toContain('href="mailto:nitin@pistacks.com"');
+      expect(html).toMatch(/#scope-intake button\[type="submit"\]\s*\{[^}]*min-height:\s*44px/);
     }
   });
 

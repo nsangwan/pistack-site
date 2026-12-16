@@ -151,9 +151,9 @@ export function renderIntake(service: Service, fallbackHref: string) {
         <p></p>
         <textarea aria-label="Scope summary" rows="5" readonly></textarea>
         <div class="intake-actions">
-          <a data-draft class="btn-signal" target="_blank" rel="noopener noreferrer">Open Gmail draft</a>
+          <a data-draft href="mailto:nitin@pistacks.com" class="btn-signal" target="_blank" rel="noopener noreferrer">Open Gmail draft</a>
           <button class="btn-primary" type="button">Copy scope summary</button>
-          <a data-draft>Email app</a>
+          <a data-draft href="mailto:nitin@pistacks.com">Email app</a>
           <button type="button">Edit details</button>
         </div>
         <span role="status"></span>
@@ -207,10 +207,19 @@ export function renderIntake(service: Service, fallbackHref: string) {
           submit.textContent = 'Send request';
         }
       });
-      document.querySelector('a[href="#scope-intake"]').addEventListener('click', () => {
-        form.elements.requestType.value = 'free_scope_check';
+      // The invoice link is rendered below this script. Leave tracking to beacon.js.
+      document.addEventListener('click', event => {
+        const link = event.target.closest('a[href="#scope-intake"]');
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         result.hidden = true;
         form.hidden = false;
+        form.elements.requestType.value = link.dataset.selectRequest === 'invoice'
+          ? 'fixed_invoice' : 'free_scope_check';
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        form.elements.email.focus({ preventScroll: true });
       });
       copy.onclick = async () => {
         try {
