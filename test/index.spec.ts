@@ -122,7 +122,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
     expect(html).toContain("Submitted to monday.com Marketplace");
-    expect(html).toContain("All Utilities (38)");
+    expect(html).toContain("All Utilities (41)");
     expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
@@ -251,7 +251,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
-    expect(llmsText).toContain("Product Directory (38)");
+    expect(llmsText).toContain("Product Directory (41)");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
     expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
     expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
@@ -270,7 +270,7 @@ describe("pistacks.com Worker Suite Hub", () => {
 
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardora</loc>");
     expect(sitemapText).toContain("<loc>https://pistacks.com/products/clearsheet-mcp</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(38);
+    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(41);
 
     const keyRes = await SELF.fetch("https://pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -300,7 +300,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       endpoint: "https://clearsheet.pistacks.com/mcp",
       tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
     }));
-    expect(json.count).toBe(38);
+    expect(json.count).toBe(41);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.pistacks.com/mcp")).toBe(true);
     expect(json.mcp_servers).toHaveLength(9);
   });

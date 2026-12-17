@@ -139,7 +139,10 @@ it("reports only the public production invoice intent and omits buyer details", 
 
 it("links live workbenches from home and their product pages", async () => {
   const home = await (await SELF.fetch("https://pistacks.com/")).text();
-  for (const name of ["ClearDeduct", "ClearDeal", "ClearFiduciary", "ClearCosIng", "ClearPO", "ClearLevel", "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid"]) {
+  for (const name of [
+    "ClearDeduct", "ClearDeal", "ClearFiduciary", "ClearCosIng", "ClearPO", "ClearLevel",
+    "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid", "ClearDraw", "ClearEPR", "ClearSPA",
+  ]) {
     const slug = name.toLowerCase();
     const href = `href="https://${slug}.pistacks.com"`;
     expect(home).toContain(href);
@@ -151,6 +154,19 @@ it("links live workbenches from home and their product pages", async () => {
     expect(html).toContain(href);
     expect(html).not.toMatch(/polar\.sh/i);
   }
+});
+
+it.each([
+  ["cleardraw", "$149/month for up to 12 draws"],
+  ["clearepr", "$149/file"],
+  ["clearspa", "$149/month Solo · $299/month Team"],
+])("shows Wise invoice pricing on the %s card and profile", async (slug, price) => {
+  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  const card = home.split(`id="product-${slug}"`)[1]?.split("</article>")[0];
+  const profile = await (await SELF.fetch("https://pistacks.com/products/" + slug)).text();
+  expect(card).toContain(price + " · Wise B2B invoice");
+  expect(card).not.toMatch(/polar\.sh/i);
+  expect(profile).toContain(price + " · Wise B2B invoice");
 });
 
 it.each([
