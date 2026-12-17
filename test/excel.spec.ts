@@ -37,7 +37,8 @@ it("pairs free scoping with the sample and reserves the invoice request for the 
   const fallback = hero.split(">Or email nitin@pistacks.com directly")[0].split("<a ").pop()!;
   const mail = new URL(/href="([^"]+)"/.exec(fallback)![1].replaceAll("&amp;", "&"));
   expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
-  expect(mail.searchParams.get("subject")).toBe("Excel Sales Dashboard — Free 5-Row Scope Check");
+  expect(mail.searchParams.get("subject")).toBe("Excel Sales Dashboard — Free scope check");
+  expect(mail.searchParams.get("body")).toBe("Please email me a redacted scope for review.");
   expect(proof).toContain(`download href="${sample}"`);
   expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook"');
   expect(html.split(sample)).toHaveLength(2);

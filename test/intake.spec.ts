@@ -22,7 +22,7 @@ it("prepares a deterministic reference and an encoded draft without caching cont
   expect(data.ok).toBe(true);
   expect(data.delivered).toBe(false);
   expect(data.referenceId).toMatch(/^ref_[a-f0-9]{16}$/);
-  expect(data.nextSteps).toContain("redacted contract");
+  expect(data.nextSteps).toContain("no files are needed");
   const draft = new URL(data.mailtoHref);
   expect(draft.pathname).toBe("nitin@pistacks.com");
   for (const field of [data.referenceId, payload.company, payload.email, payload.notes]) {
@@ -30,6 +30,21 @@ it("prepares a deterministic reference and an encoded draft without caching cont
   }
   const retry = await worker.fetch(post(JSON.stringify(payload)), {} as Env);
   expect(await retry.json()).toEqual(data);
+});
+
+it.each([
+  ["billing-leakage-audit", "$399"],
+  ["excel-sales-dashboard", "$299"],
+])("keeps the %s email fallback aligned with the selected request", async (service, price) => {
+  const html = await (await SELF.fetch(`https://pistacks.com/services/${service}`)).text();
+  const invoice = new URL(/data-invoice-href="([^"]+)"/.exec(html)![1].replaceAll("&amp;", "&"));
+  expect(invoice.protocol + invoice.pathname).toBe("mailto:nitin@pistacks.com");
+  expect(invoice.searchParams.get("subject")).toContain(price + " Wise B2B invoice");
+  expect(invoice.searchParams.get("body")).toContain("approved scope");
+  const response = await worker.fetch(post(JSON.stringify({ service, email: payload.email })), {} as Env);
+  expect(await response.json()).toMatchObject({
+    delivered: false, nextSteps: expect.stringContaining("no files are needed"),
+  });
 });
 
 it("sends the validated request to Nitin with a safe reply address", async () => {
@@ -240,7 +255,9 @@ it.each(["billing-leakage-audit", "excel-sales-dashboard"])("accepts email alone
     const send = vi.fn().mockResolvedValue({});
     const request = post(JSON.stringify({ service, email: payload.email, ...extra }));
     const response = await worker.fetch(request, { INTAKE_EMAIL: { send } } as unknown as Env);
-    expect(await response.json()).toMatchObject({ delivered: true });
+    expect(await response.json()).toMatchObject({
+      delivered: true, nextSteps: expect.stringContaining("redacted scope within 24 hours"),
+    });
     expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       replyTo: payload.email, subject: expect.stringContaining("Free scope check"),
     }));

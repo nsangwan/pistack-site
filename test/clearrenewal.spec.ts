@@ -38,8 +38,8 @@ it("leads with free scoping and adjacent workbook proof before the invoice reque
   const fallback = hero.split(">Or email nitin@pistacks.com directly")[0].split("<a ").pop()!;
   const mail = new URL(/href="([^"]+)"/.exec(fallback)![1].replaceAll("&amp;", "&"));
   expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
-  expect(mail.searchParams.get("subject")).toBe("ClearRenewal — Free 1-Contract Scope Check");
-  expect(mail.searchParams.get("body")).toContain("1 redacted contract and the matching CSV column headers");
+  expect(mail.searchParams.get("subject")).toBe("ClearRenewal — Free scope check");
+  expect(mail.searchParams.get("body")).toBe("Please email me a redacted scope for review.");
   expect(scope).not.toMatch(/upgrade_click|data-ops-upgrade|proof_click/);
   expect(proof).toContain(`download href="${sample}"`);
   expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook"');

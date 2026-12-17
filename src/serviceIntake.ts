@@ -124,11 +124,11 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
   }
   const fallback = invoice
     ? "Send this summary to Nitin with your confirmed scope and billing address to request the invoice."
-    : "Send this summary to Nitin for review. Include " + (service === "billing-leakage-audit"
-      ? "one redacted contract and matching CSV headers." : "five masked rows, the expected total and two desired breakdowns.");
+    : "Email this summary to Nitin for a free scope check. You can add a note, but no files are needed.";
 
   const nextSteps = delivered
-    ? `Sent to Nitin Sangwan (nitin@pistacks.com) · Reference ${referenceId}. Expect a reply within 24 hours. You can attach redacted files below.`
+    ? `Sent to Nitin Sangwan (nitin@pistacks.com) · Reference ${referenceId}. ` +
+      (invoice ? "Expect a reply within 24 hours." : "We’ll email a redacted scope within 24 hours. You can send files after you approve it.")
     : "Your request hasn’t been sent. " + fallback;
 
   const hostname = new URL(request.url).hostname.replace(/\.+$/, "");
@@ -145,7 +145,12 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
   return Response.json({ ok: true, referenceId, delivered, nextSteps, mailtoHref });
 }
 
-export function renderIntake(service: Service, fallbackHref: string) {
+export function renderIntake(service: Service) {
+  const { name, price } = offers[service];
+  const directEmail = (subject: string, body: string) =>
+    `mailto:nitin@pistacks.com?subject=${encodeURIComponent(name + " — " + subject)}&amp;body=${encodeURIComponent(body)}`;
+  const scopeHref = directEmail("Free scope check", "Please email me a redacted scope for review.");
+  const invoiceHref = directEmail(`$${price} Wise B2B invoice`, "Please send me the invoice for the approved scope.");
   return `
     <div class="intake">
       <form id="scope-intake" action="${intakePath}" method="post" aria-label="Service request" tabindex="-1">
@@ -153,7 +158,8 @@ export function renderIntake(service: Service, fallbackHref: string) {
         <input type="hidden" name="requestType" value="free_scope_check">
         <label hidden>Leave blank<input name="company_website" tabindex="-1" autocomplete="off"></label>
         <p class="wide">Start with your work email. No files, login credentials or upfront payment are required.</p>
-        <p class="wide">Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${offers[service].price} Wise B2B invoice</strong> only after you approve the scope.</p>
+        <p class="wide" data-scope-info>Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${price} Wise B2B invoice</strong> only after you approve the scope.</p>
+        <p class="wide" data-invoice-info hidden>Request the <strong>$${price} Wise B2B invoice</strong> only if you’ve already approved the scope.</p>
         <label>Work email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
         <label>One-line note (optional)<input name="notes" maxlength="3000"
           placeholder="${service === "billing-leakage-audit" ? "We use Stripe" : "Sales by region in Excel"}"></label>
@@ -172,13 +178,15 @@ export function renderIntake(service: Service, fallbackHref: string) {
         </div>
         <span role="status"></span>
       </div>
-      <a href="${fallbackHref}">Or email nitin@pistacks.com directly</a>
+      <a href="${scopeHref}" data-invoice-href="${invoiceHref}">Or email nitin@pistacks.com directly</a>
     </div>
     <script>
     (() => {
       const form = document.getElementById('scope-intake');
       const result = document.getElementById('intake-result');
       const submit = form.querySelector('button');
+      const direct = form.parentElement.querySelector('[data-invoice-href]');
+      const scopeHref = direct.href;
       const error = form.querySelector('[role=alert]');
       const summary = result.querySelector('textarea');
       const [gmail, mail] = result.querySelectorAll('a');
@@ -215,7 +223,7 @@ export function renderIntake(service: Service, fallbackHref: string) {
           const draft = new URL(data.mailtoHref);
           result.querySelector('h2').textContent = data.delivered
             ? 'Request sent' : 'Send your summary · ' + data.referenceId;
-          gmail.textContent = data.delivered ? 'Attach files in Gmail' : 'Open Gmail draft';
+          gmail.textContent = data.delivered ? 'Follow up in Gmail' : 'Open Gmail draft';
           result.querySelector('p').textContent = data.nextSteps;
           summary.value = draft.searchParams.get('body');
           mail.href = draft.href;
@@ -240,8 +248,11 @@ export function renderIntake(service: Service, fallbackHref: string) {
         event.preventDefault();
         result.hidden = true;
         form.hidden = false;
-        form.elements.requestType.value = link.dataset.selectRequest === 'invoice'
-          ? 'fixed_invoice' : 'free_scope_check';
+        const invoice = link.dataset.selectRequest === 'invoice';
+        form.elements.requestType.value = invoice ? 'fixed_invoice' : 'free_scope_check';
+        form.querySelector('[data-scope-info]').hidden = invoice;
+        form.querySelector('[data-invoice-info]').hidden = !invoice;
+        direct.href = invoice ? direct.dataset.invoiceHref : scopeHref;
         submit.textContent = buttonLabel();
         if (location.hash !== link.hash) history.pushState(null, '', link.hash);
         form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });

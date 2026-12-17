@@ -736,7 +736,7 @@ function renderLayout(opts: {
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <div>PiStack Software · Verified B2B Workflow Plumbing · Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
+      <div>PiStack Software · ${opts.canonicalPath === EXCEL_PATH || opts.canonicalPath === RENEWAL_PATH ? "" : "Verified B2B Workflow Plumbing · "}Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
       <div class="footer-links">
         <a href="${directory}/mcp">MCP Registry</a>
         <a href="/security">Security &amp; Verifiers</a>
@@ -910,14 +910,11 @@ function renderInvoiceRequest(price: number): string {
 }
 
 const EXCEL_PATH = "/services/excel-sales-dashboard";
-const EXCEL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
-  encodeURIComponent("Excel Sales Dashboard — Free 5-Row Scope Check") +
-  "&body=" + encodeURIComponent("Column headers and 5 masked rows:\r\n\r\nExpected total: \r\nTwo desired breakdowns: ");
 
 function renderExcelService(origin: string, checkoutReturn: boolean): string {
   return renderLayout({
     title: "Interactive Excel Sales Dashboard — $299 | PiStack",
-    description: "Get a refreshable Excel sales dashboard and an independent reconciliation within 24 hours of complete intake. Download the synthetic sample or request a free scope check.",
+    description: "Get an Excel sales dashboard you can refresh. We check the totals against your export and send the workbook within 24 hours of receiving your file and agreed reporting rules.",
     canonicalPath: EXCEL_PATH,
     currentNav: "home",
     origin,
@@ -930,7 +927,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
       <div>
         <h1>Excel sales dashboard</h1>
         <p class="lead">We clean your sales export and build a refreshable Excel dashboard with monthly trends and two breakdowns of your choice. We check the totals against your export to the cent.</p>
-        ${renderIntake("excel-sales-dashboard", esc(EXCEL_SCOPE_CHECK))}
+        ${renderIntake("excel-sales-dashboard")}
       </div>
       <aside class="sample-proof">
         <h2>Sample dashboard</h2>
@@ -973,9 +970,6 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
 }
 
 const RENEWAL_PATH = "/services/billing-leakage-audit";
-const RENEWAL_SCOPE_CHECK = "mailto:nitin@pistacks.com?subject=" +
-  encodeURIComponent("ClearRenewal — Free 1-Contract Scope Check") +
-  "&body=" + encodeURIComponent("Please check the scope for 1 redacted contract and the matching CSV column headers.\r\n\r\nCSV column headers: ");
 const RENEWAL_INTAKE = `<aside class="audit-confirmation" role="status" aria-labelledby="audit-next">
   <h2 id="audit-next">Next step after checkout</h2>
   <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your invoice or reference number to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
@@ -994,7 +988,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
       <div>
         <h1>Billing leakage audit</h1>
         <p class="lead">We compare 1–5 redacted contracts with Stripe or Chargebee invoices. You get an Excel workbook showing missed charges by invoice and a checklist for correcting them.</p>
-        ${renderIntake("billing-leakage-audit", esc(RENEWAL_SCOPE_CHECK))}
+        ${renderIntake("billing-leakage-audit")}
       </div>
       <aside class="sample-proof">
         <h2>Sample audit</h2>
