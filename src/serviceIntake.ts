@@ -152,7 +152,8 @@ export function renderIntake(service: Service, fallbackHref: string) {
         <input type="hidden" name="service" value="${service}">
         <input type="hidden" name="requestType" value="free_scope_check">
         <label hidden>Leave blank<input name="company_website" tabindex="-1" autocomplete="off"></label>
-        <p class="wide">Within 24 hours, we’ll email a redacted scope and a Wise B2B invoice for $${offers[service].price}. <strong>Pay only after you approve the scope.</strong></p>
+        <p class="wide">Start with your work email. No files, login credentials or upfront payment are required.</p>
+        <p class="wide">Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${offers[service].price} Wise B2B invoice</strong> only after you approve the scope.</p>
         <label>Work email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
         <label>One-line note (optional)<input name="notes" maxlength="3000"
           placeholder="${service === "billing-leakage-audit" ? "We use Stripe" : "Sales by region in Excel"}"></label>

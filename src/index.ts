@@ -253,10 +253,18 @@ function renderLayout(opts: {
     .excel-offer {
       display: grid;
       grid-template-columns: 3fr 2fr;
-      align-items: center;
-      gap: clamp(2rem, 5vw, 5rem);
+      align-items: start;
+      gap: 4rem;
+      font-variant-numeric: tabular-nums;
     }
-    .excel-offer > * { min-width: 0; align-self: start; }
+    .excel-offer > * { min-width: 0; }
+    .excel-offer h1 { font-size: 2.5rem; margin-bottom: .85rem; }
+    .excel-offer .lead { font-size: 1.125rem; margin-bottom: 1.5rem; }
+    .excel-offer + .block .arch-strip { gap: 2rem; }
+    .excel-offer + .block .arch-step { background: none; border: none; padding: 0; }
+    .excel-offer + .block h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    .excel-offer + .block p + p { margin-top: .75rem; }
+    .excel-offer + .block > p { margin-top: 1.5rem; }
     .intake {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -298,40 +306,37 @@ function renderLayout(opts: {
       padding: .5rem 0;
     }
     .intake-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
-    @media (max-width: 32rem) {
-      .excel-offer .renewal-actions { grid-template-columns: 1fr; }
-    }
-    .excel-offer .lead strong { white-space: nowrap; }
-    .excel-offer + .block h3 { margin: 0 0 .5rem; }
-    .excel-offer + .block p + p { margin-top: .75rem; }
-    .renewal-actions {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: .75rem;
-      margin-bottom: 1.25rem;
-    }
+    .intake input::placeholder { color: var(--ink-muted); opacity: 1; }
+    .intake button:disabled { cursor: wait; background: var(--line); }
+    .renewal-actions { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
     .renewal-actions a {
-      justify-content: center;
-      text-align: center;
-      text-wrap: balance;
-      min-height: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: .94rem;
+      font-weight: 600;
+      text-underline-offset: .2em;
     }
+    .renewal-actions a:hover { text-decoration-thickness: 2px; }
     .sample-proof h2 { font-size: 1.2rem; margin: 0; }
+    .sample-proof p { color: var(--ink-secondary); margin: .75rem 0; }
     .sample-proof dl {
       display: grid;
       grid-template-columns: 1fr auto;
-      width: 100%;
-      font-variant-numeric: tabular-nums;
+      column-gap: .75rem;
+      margin-block: 1rem;
     }
-    .sample-proof dt, .sample-proof dd { margin: 0; padding-block: .35rem; }
+    .sample-proof dt, .sample-proof dd { margin: 0; padding-block: .4rem; }
     .sample-proof dd { text-align: right; }
     .sample-proof dl > :nth-last-child(-n+2) {
-      border-top: 1px solid var(--ink);
+      border-top: 1px solid var(--line);
       font-weight: 700;
     }
-    .sample-proof p { margin: 0 0 .5rem; }
     @media (max-width: 54rem) {
-      .excel-offer { grid-template-columns: 1fr; }
+      .excel-offer { grid-template-columns: 1fr; gap: 2rem; padding-block: 1.75rem; }
+      .excel-offer h1 { font-size: 1.875rem; }
+      .excel-offer .lead { font-size: 1rem; margin-bottom: 1rem; }
+      .excel-offer .intake { padding: 1rem; }
     }
     .audit-confirmation {
       margin-top: 1.5rem;
@@ -923,46 +928,45 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
     </aside>` : ""}
     <section class="hero excel-offer">
       <div>
-        <h1>Interactive Excel Sales Dashboard</h1>
-        <p class="lead">Turn your sales export into a refreshable Excel dashboard for $299. Start with just your email. No files or payment needed today.</p>
-        <div class="renewal-actions">
-          <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
-          <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
-        </div>
+        <h1>Excel sales dashboard</h1>
+        <p class="lead">We clean your sales export and build a refreshable Excel dashboard with monthly trends and two breakdowns of your choice. We check the totals against your export to the cent.</p>
         ${renderIntake("excel-sales-dashboard", esc(EXCEL_SCOPE_CHECK))}
-        <p>Within 24 hours of complete intake, get an editable Excel dashboard you can refresh yourself and an independent check that monthly totals match your export to the cent.</p>
       </div>
-      <aside class="service sample-proof">
-        <h2>Synthetic sample · Net sales</h2>
+      <aside class="sample-proof">
+        <h2>Sample dashboard</h2>
+        <p>In this fictional example, a $789.45 sale falls in October and a $189.45 return (RET-2026-041) reduces November sales.</p>
         <dl>
           <dt>October 2026</dt><dd>$2,039.45</dd>
           <dt>November 2026</dt><dd>$2,606.05</dd>
-          <dt>Total USD</dt><dd>$4,645.50</dd>
+          <dt>Net sales (USD)</dt><dd>$4,645.50</dd>
         </dl>
-        <p>All customer and order names are synthetic demo data. The October 31 sale adds $789.45. Return RET-2026-041 deducts $189.45 in November.</p>
-        <p>Filter Sales_Data by region or product to see the visible total change. Five rows count toward sales. One malformed row appears in Exceptions.</p>
+        <p>Filter by region or product to see the total change. The Exceptions sheet explains why one row was excluded.</p>
+        <div class="renewal-actions">
+          <a href="#scope-intake">Request free scope check</a>
+          <a download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
+        </div>
       </aside>
     </section>
     <section class="block">
       <h2>What the $299 build covers</h2>
       <div class="arch-strip">
         <article class="arch-step">
-          <h3>What to send</h3>
-          <p>One redacted XLSX or CSV export, up to 10,000 rows in a single currency. Include a date and revenue (or quantity × unit price).</p>
-          <p>Choose up to two breakdown dimensions such as Region, Product or Customer. We agree on a returns and refunds rule before the clock starts.</p>
+          <h3>What to send after approval</h3>
+          <p>Send one redacted XLSX or CSV export with up to 10,000 rows in a single currency. Include a date and revenue (or quantity × unit price).</p>
+          <p>Choose up to two ways to group sales, such as region or product. We agree on how to count refunds and returns.</p>
         </article>
         <article class="arch-step">
           <h3>What you get</h3>
-          <p>An editable .xlsx workbook with a structured Sales_Data table and a Dashboard tab with a monthly revenue trend, two breakdowns and filter controls.</p>
-          <p>Reconciliation compares totals with your source file. Exceptions lists rejected rows and reasons. Plain-English instructions walk you through each refresh.</p>
+          <p>We deliver an editable workbook with filters and refresh instructions within 24 hours of receiving your file and agreed reporting rules.</p>
+          <p>Separate sheets show how totals compare with your export and why any rows were excluded.</p>
         </article>
         <article class="arch-step">
           <h3>How we verify it</h3>
-          <p>Every input row is accepted or rejected. We independently total accepted sales by month and by your chosen breakdowns. Every total must match to the cent.</p>
-          <p>We add a test sale, refresh twice and check that the correct filtered total increases exactly once without broken formulas. Then we remove the test row.</p>
+          <p>We check every row and independently verify monthly and group totals to the cent.</p>
+          <p>We refresh twice to confirm a test sale counts only once, then remove it.</p>
         </article>
       </div>
-      <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
+      <p>We work from one export without accessing your production database. The price excludes live ERP connections, combining files and tax or accounting advice.</p>
       ${renderInvoiceRequest(299)}
     </section>`,
   });
@@ -988,32 +992,31 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
     ${checkoutReturn ? RENEWAL_INTAKE : ""}
     <section class="hero excel-offer">
       <div>
-        <h1>ClearRenewal Revenue-Leakage Audit</h1>
-        <p class="lead">Find missed charges in Stripe or Chargebee billing for $399. Start with just your email. No files or payment needed today.</p>
-        <div class="renewal-actions">
-          <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
-          <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
-        </div>
+        <h1>Billing leakage audit</h1>
+        <p class="lead">We compare 1–5 redacted contracts with Stripe or Chargebee invoices. You get an Excel workbook showing missed charges by invoice and a checklist for correcting them.</p>
         ${renderIntake("billing-leakage-audit", esc(RENEWAL_SCOPE_CHECK))}
-        <p>We compare 1–5 signed B2B contracts with Stripe or Chargebee invoices and deliver an Excel audit and correction checklist within 48 hours of complete intake.</p>
       </div>
-      <aside class="service sample-proof">
-        <h2>Synthetic sample · Five contracts</h2>
+      <aside class="sample-proof">
+        <h2>Sample audit</h2>
+        <p>In this fictional example, four of five contracts show missed charges totaling $1,725 a month.</p>
         <dl>
-          <dt>Contracted ARR</dt><dd>$119,700</dd>
-          <dt>Billed ARR</dt><dd>$99,000</dd>
+          <dt>Annual contract value</dt><dd>$119,700</dd>
+          <dt>Annualized billing</dt><dd>$99,000</dd>
           <dt>Annualized gap</dt><dd>$20,700</dd>
         </dl>
-        <p>All contracts, companies and figures are synthetic demo data. Four gaps total $1,725 a month. The fifth contract matches exactly.</p>
-        <p>One expired coupon reduced four invoices by $600 each. The $2,400 already missed is separate from the annual projection.</p>
+        <p>An expired discount reduced four invoices by $600 each. The $2,400 already missed is separate from the annual estimate.</p>
+        <div class="renewal-actions">
+          <a href="#scope-intake">Request free scope check</a>
+          <a download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
+        </div>
       </aside>
     </section>
     <section class="block">
       <h2>What the $399 audit covers</h2>
       <div class="arch-strip">
         <article class="arch-step">
-          <h3>What to send</h3>
-          <p>Send 1–5 signed order forms or MSAs as redacted PDFs and a Stripe or Chargebee subscription or invoice CSV. Use the same anonymous ID in both files.</p>
+          <h3>What to send after approval</h3>
+          <p>Send 1–5 signed order forms or master agreements as redacted PDFs and a Stripe or Chargebee subscription or invoice CSV. Use the same anonymous ID in both files.</p>
           <p>Include renewal dates, active seat counts and invoice history for the months you want checked.</p>
         </article>
         <article class="arch-step">
@@ -1023,16 +1026,16 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
         </article>
         <article class="arch-step">
           <h3>What you get</h3>
-          <p>An editable workbook links each difference or match to the contract and billing record. A checklist covers subscription changes, invoice previews and customer notice.</p>
+          <p>We deliver the workbook within 48 hours of receiving the contracts and matching billing records. Each finding links to the contract and billing record. A checklist covers subscription changes, invoice previews and customer notice.</p>
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
       ${renderInvoiceRequest(399)}
     </section>
     <section class="block">
-      <h2>Redaction &amp; Privacy Protocol</h2>
-      <p>Remove customer names, emails and bank details before emailing any files. Keep pricing, dates and anonymous IDs visible. No Stripe API credentials or production admin access needed.</p>
-      <p>We delete your files after delivery upon request. This deterministic billing check does not provide legal or accounting advice.</p>
+      <h2>How to protect customer data</h2>
+      <p>Remove customer names, emails and bank details before emailing any files. Keep pricing, dates and anonymous IDs visible. We work from exported files.</p>
+      <p>We delete your files after delivery upon request. The audit excludes legal and accounting advice.</p>
     </section>`,
   });
 }

@@ -12,9 +12,9 @@ it("offers the one-time build, sample and free scope check with explicit limits"
   expect(response.status).toBe(200);
   const html = await response.text();
   for (const text of [
-    "24 hours of complete intake", "10,000 rows", "single currency", "quantity × unit price",
-    "No live ERP connectors", "multi-file joins", "tax/accounting interpretation",
-    "No live production database access required", "synthetic demo data", sample,
+    "24 hours of receiving your file and agreed reporting rules", "10,000 rows", "single currency", "quantity × unit price",
+    "excludes live ERP connections", "combining files", "tax or accounting advice",
+    "without accessing your production database", "fictional example", sample,
     "$2,039.45", "$2,606.05", "$4,645.50", "RET-2026-041",
   ]) expect(html).toContain(text);
   expect(html).not.toContain("invoice or reference number");
@@ -23,22 +23,22 @@ it("offers the one-time build, sample and free scope check with explicit limits"
 it("pairs free scoping with the sample and reserves the invoice request for the end of the build details", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
-  expect(hero).toContain("Start with just your email");
-  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope and a Wise B2B invoice");
-  expect(hero).toContain("Pay only after you approve the scope.");
+  expect(hero).toContain("Start with your work email. No files, login credentials or upfront payment are required.");
+  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope for review.");
+  expect(hero).toContain("$299 Wise B2B invoice</strong> only after you approve the scope.");
   expect(hero).not.toContain("buy.polar.sh");
   const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
   expect(links).toHaveLength(2);
   const [scope, proof] = links;
-  expect(scope).toContain('class="btn-secondary"');
+  expect(scope).not.toContain("btn-primary");
   expect(scope).not.toContain("btn-signal");
   expect(scope).toContain('href="#scope-intake"');
   const fallback = hero.split(">Or email nitin@pistacks.com directly")[0].split("<a ").pop()!;
   const mail = new URL(/href="([^"]+)"/.exec(fallback)![1].replaceAll("&amp;", "&"));
   expect(mail.protocol + mail.pathname).toBe("mailto:nitin@pistacks.com");
   expect(mail.searchParams.get("subject")).toBe("Excel Sales Dashboard — Free 5-Row Scope Check");
-  expect(proof).toContain(`class="btn-primary" download href="${sample}"`);
+  expect(proof).toContain(`download href="${sample}"`);
   expect(proof).toContain('data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook"');
   expect(html.split(sample)).toHaveLength(2);
 

@@ -12,9 +12,9 @@ it("offers a fixed-price audit, redacted scope check and synthetic proof", async
   expect(response.status).toBe(200);
   const html = await response.text();
   for (const text of [
-    "within 48 hours of complete intake", "delete your files", "or guarantee recovery",
-    "synthetic demo data", "$399", "$20,700", "$1,725", "$2,400",
-    "Redaction &amp; Privacy Protocol", "No Stripe API credentials",
+    "within 48 hours of receiving the contracts and matching billing records", "delete your files", "or guarantee recovery",
+    "fictional example", "$399", "$20,700", "$1,725", "$2,400",
+    "How to protect customer data", "Remove customer names, emails and bank details",
     `download href="${sample}"`,
   ]) expect(html).toContain(text);
   expect(html).not.toContain("invoice or reference number");
@@ -23,15 +23,15 @@ it("offers a fixed-price audit, redacted scope check and synthetic proof", async
 it("leads with free scoping and adjacent workbook proof before the invoice request", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
-  expect(hero).toContain("Start with just your email");
-  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope and a Wise B2B invoice");
-  expect(hero).toContain("Pay only after you approve the scope.");
+  expect(hero).toContain("Start with your work email. No files, login credentials or upfront payment are required.");
+  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope for review.");
+  expect(hero).toContain("$399 Wise B2B invoice</strong> only after you approve the scope.");
   expect(html.indexOf("Already scoped?")).toBeGreaterThan(html.indexOf(hero) + hero.length);
   const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
   expect(links).toHaveLength(2);
   const [scope, proof] = links;
-  expect(scope).toContain('class="btn-secondary"');
+  expect(scope).not.toContain("btn-primary");
   expect(scope).not.toContain("btn-signal");
   expect(scope).toContain("Request free scope check");
   expect(scope).toContain('href="#scope-intake"');
