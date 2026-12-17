@@ -24,20 +24,22 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain('href="#scope-intake">Request free scope check</a>');
       expect(html).toContain('<form id="scope-intake" action="/api/v1/service-intake" method="post"');
       expect(html).toContain(`name="service" value="${slug}"`);
-      for (const name of ["company", "email", "requestType", "billingSystemOrSource", "notes"]) {
+      for (const name of ["email", "requestType", "notes"]) {
         expect(html).toContain(`name="${name}"`);
       }
       expect(html).toContain("Or email nitin@pistacks.com directly");
       expect(html).toContain("Copy scope summary");
-      expect(html).toContain("Sends your request directly to Nitin Sangwan");
-      expect(html).toContain(">Send request</button>");
+      expect(html).toContain('name="company_website" tabindex="-1" autocomplete="off"');
+      expect(html).not.toMatch(/name="(?:company|billingSystemOrSource)"|data-ops-stage="lead_intent"/);
+      expect(html.match(/<input[^>]+ required>/g)).toEqual([expect.stringContaining('name="email"')]);
+      expect(html).toContain(">Get my free scope</button>");
       expect(html).not.toMatch(/don’t save your contact details/i);
       expect(html).toContain(`download href="/samples/${sample}" data-ops-stage="proof_click"`);
       const invoice = html.split("Already scoped? ")[1].split("</a>")[0];
-      expect(invoice).toContain(`data-ops-stage="lead_intent" data-ops-context="services:${slug}">Request a fixed ${price} B2B invoice (ACH / SEPA / wire)`);
+      expect(invoice).toContain(`>Request a fixed ${price} Wise B2B invoice`);
       expect(invoice).toContain('href="#scope-intake" data-select-request="invoice"');
       expect(invoice).not.toContain("mailto:");
-      expect(html).toContain(`<option value="fixed_invoice">Fixed ${price} B2B invoice</option>`);
+      expect(html).toContain(`name="requestType" value="free_scope_check"`);
       const receipt = html.split('<div id="intake-result"')[1].split('</div>')[0];
       const links = receipt.match(/<a [^>]+>/g);
       expect(links).toHaveLength(2);

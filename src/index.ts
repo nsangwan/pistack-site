@@ -274,6 +274,7 @@ function renderLayout(opts: {
       border: 1px solid var(--ink-muted);
       border-radius: 6px;
     }
+    #scope-intake button { justify-content: center; }
     .intake button { cursor: pointer; font-family: inherit; }
     .intake p { overflow-wrap: anywhere; margin: 0; color: var(--ink-secondary); }
     .intake h2 { margin-top: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
@@ -287,7 +288,7 @@ function renderLayout(opts: {
       text-decoration: underline;
       padding: .5rem 0;
     }
-    .intake-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
+    .intake-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
     @media (max-width: 32rem) {
       .excel-offer .renewal-actions { grid-template-columns: 1fr; }
     }
@@ -890,8 +891,8 @@ function renderProductCard(p: ProductEntry, panel: string): string {
 
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
 
-function renderInvoiceRequest(price: number, path: string): string {
-  return `<p>Already scoped? <a href="#scope-intake" data-select-request="invoice" data-ops-stage="lead_intent" data-ops-context="services:${esc(path.slice("/services/".length))}">Request a fixed $${price} B2B invoice (ACH / SEPA / wire)</a></p>`;
+function renderInvoiceRequest(price: number): string {
+  return `<p>Already scoped? <a href="#scope-intake" data-select-request="invoice">Request a fixed $${price} Wise B2B invoice</a></p>`;
 }
 
 const EXCEL_PATH = "/services/excel-sales-dashboard";
@@ -914,7 +915,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>Interactive Excel Sales Dashboard</h1>
-        <p class="lead">Start with the form below. Then share your column headers, 5 masked rows, their expected total and two desired breakdowns for a free scope check. <strong>No upfront payment.</strong> We'll send an optional fixed $299 invoice only after scoping.</p>
+        <p class="lead">Turn your sales export into a refreshable Excel dashboard for $299. Start with just your email. No files or payment needed today.</p>
         <div class="renewal-actions">
           <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -953,7 +954,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
       </div>
       <p><strong>Scope limits.</strong> No live ERP connectors, multi-file joins or tax/accounting interpretation. No live production database access required.</p>
-      ${renderInvoiceRequest(299, EXCEL_PATH)}
+      ${renderInvoiceRequest(299)}
     </section>`,
   });
 }
@@ -979,7 +980,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
     <section class="hero excel-offer">
       <div>
         <h1>ClearRenewal Revenue-Leakage Audit</h1>
-        <p class="lead">Start with the form below. Then share 1 redacted contract and the matching CSV column headers for a free scope check. <strong>No upfront payment.</strong> We’ll send an optional fixed $399 invoice only after scoping.</p>
+        <p class="lead">Find missed charges in Stripe or Chargebee billing for $399. Start with just your email. No files or payment needed today.</p>
         <div class="renewal-actions">
           <a class="btn-secondary" href="#scope-intake">Request free scope check</a>
           <a class="btn-primary" download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -1017,7 +1018,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
-      ${renderInvoiceRequest(399, RENEWAL_PATH)}
+      ${renderInvoiceRequest(399)}
     </section>
     <section class="block">
       <h2>Redaction &amp; Privacy Protocol</h2>
@@ -1130,7 +1131,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
 
     <section class="block" id="services" aria-labelledby="services-heading">
       <h2 id="services-heading">Done-For-You Implementations &amp; Audits</h2>
-      <p class="section-intro">One-time payments. Allow 24 hours for dashboards after complete intake and 48 hours for setup and audits after we receive your files. We work by email. No calls required.</p>
+      <p class="section-intro">All three services passed our quality checks. Pay by Wise B2B invoice after approving the scope. Allow 24 hours for dashboards after complete intake and 48 hours for setup and audits after we receive your files. We work by email. No calls required.</p>
       <div class="services">
         <article class="service">
           <h3>Interactive Excel Sales Dashboard</h3>

@@ -38,7 +38,7 @@ it("sends the validated request to Nitin with a safe reply address", async () =>
   const request = post(JSON.stringify({ ...payload, notes: "<b>test</b>" }));
   const response = await worker.fetch(request, env);
   const data = await response.json<{ referenceId: string; mailtoHref: string }>();
-  expect(data).toMatchObject({ ok: true, delivered: true, nextSteps: expect.stringContaining("1 business day") });
+  expect(data).toMatchObject({ ok: true, delivered: true, nextSteps: expect.stringContaining("24 hours") });
   expect(send).toHaveBeenCalledExactlyOnceWith({
     from: "intake@pistacks.com", to: "nitin.sngwn@gmail.com", replyTo: payload.email,
     subject: "ClearRenewal — Free scope check — " + data.referenceId,
@@ -85,7 +85,7 @@ it.each(["rejected send", "missing binding"])("keeps the draft and reports only 
 });
 
 it("rejects malformed and invalid input", async () => {
-  const bad = [{ email: "bad" }, { email: "a@example.com\r\nBcc: b@example.com" }, { email: "a@example.com\n" }, { company: " " }, { requestType: "invalid" }, { service: "other" },
+  const bad = [{ email: "bad" }, { email: "a@example.com\r\nBcc: b@example.com" }, { email: "a@example.com\n" }, { company: [] }, { requestType: "invalid" }, { service: "other" },
     { notes: "x".repeat(3001) }, { billingSystemOrSource: [] }, { notes: "\ud800" }];
   for (const body of ["{", "null", ...bad.map(change => JSON.stringify({ ...payload, ...change }))]) {
     expect((await SELF.fetch(post(body))).status).toBe(400);
@@ -199,7 +199,7 @@ it("links the ClearInvoice and ClearSheet workbenches with their existing profil
   const home = await (await SELF.fetch("https://pistacks.com/")).text();
   for (const slug of ["clearinvoice-eu", "clearsheet-mcp"]) {
     expect(home).toContain(`href="/products/${slug}"`);
-    expect(home).toContain(`href="https://${slug.split("-")[0]}.pistacks.com"`);
+    expect(home).toContain(`href="https://${slug.split("-")[0]}.pistacks.com${slug === "clearinvoice-eu" ? "/setup" : ""}"`);
   }
 });
 
@@ -210,4 +210,38 @@ it("discloses optional AI processing and intake email on the privacy page", asyn
     "zero-upload local CSV mode", "paid OpenAI Vision API", "gpt-5.4-mini", "response storage turned off", "Cloudflare Workers AI",
     "Neither OpenAI nor Cloudflare", "service request"]) expect(html).toContain(phrase);
   expect(html).not.toMatch(/gemini|store:\s*false/i);
+});
+
+it.each([
+  { company_website: "https://bot.example" },
+  { email: "Ryan@submiapp.com" },
+  { notes: "We can submit your startup to 500+ directories" },
+  { billingSystemOrSource: "List PiStack in our AI directory" },
+  { company: "We offer paid directory submissions" },
+])("silently drops spam without mail or telemetry %j", async change => {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+  try {
+    const send = vi.fn();
+    const ctx = createExecutionContext();
+    const request = post(JSON.stringify({ ...payload, ...change }), { "x-ops-telemetry-test": "1" });
+    const response = await worker.fetch(request, { INTAKE_EMAIL: { send } } as unknown as Env, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(send).not.toHaveBeenCalled();
+    expect(spy).not.toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it.each(["billing-leakage-audit", "excel-sales-dashboard"])("accepts email alone and directory buyers on %s", async service => {
+  for (const extra of [{}, { notes: "Check Stripe revenue for our directory https://example.org", company_website: " " }]) {
+    const send = vi.fn().mockResolvedValue({});
+    const request = post(JSON.stringify({ service, email: payload.email, ...extra }));
+    const response = await worker.fetch(request, { INTAKE_EMAIL: { send } } as unknown as Env);
+    expect(await response.json()).toMatchObject({ delivered: true });
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      replyTo: payload.email, subject: expect.stringContaining("Free scope check"),
+    }));
+  }
 });

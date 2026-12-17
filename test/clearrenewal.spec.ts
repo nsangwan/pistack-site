@@ -23,9 +23,9 @@ it("offers a fixed-price audit, redacted scope check and synthetic proof", async
 it("leads with free scoping and adjacent workbook proof before the invoice request", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
-  expect(hero).toContain("1 redacted contract and the matching CSV column headers for a free scope check");
-  expect(hero).toContain("No upfront payment");
-  expect(hero).toContain("optional fixed $399 invoice only after scoping");
+  expect(hero).toContain("Start with just your email");
+  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope and a Wise B2B invoice");
+  expect(hero).toContain("Pay only after you approve the scope.");
   expect(html.indexOf("Already scoped?")).toBeGreaterThan(html.indexOf(hero) + hero.length);
   const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;

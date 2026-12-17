@@ -23,9 +23,9 @@ it("offers the one-time build, sample and free scope check with explicit limits"
 it("pairs free scoping with the sample and reserves the invoice request for the end of the build details", async () => {
   const html = await (await SELF.fetch(origin + path)).text();
   const hero = html.split('<section class="hero')[1].split("</section>")[0];
-  expect(hero).toContain("5 masked rows");
-  expect(hero).toContain("No upfront payment.");
-  expect(hero).toContain("We'll send an optional fixed $299 invoice only after scoping.");
+  expect(hero).toContain("Start with just your email");
+  expect(hero).toContain("Within 24 hours, we’ll email a redacted scope and a Wise B2B invoice");
+  expect(hero).toContain("Pay only after you approve the scope.");
   expect(hero).not.toContain("buy.polar.sh");
   const row = hero.split('<div class="renewal-actions">')[1].split("</div>")[0];
   const links = row.match(/<a [^>]+>[^<]+<\/a>/g)!;
@@ -43,7 +43,7 @@ it("pairs free scoping with the sample and reserves the invoice request for the 
   expect(html.split(sample)).toHaveLength(2);
 
   const details = html.split("<h2>What the $299 build covers</h2>")[1].split("</section>")[0];
-  expect(details.trim()).toMatch(/Already scoped\? <a [^>]+>Request a fixed \$299 B2B invoice [^<]+<\/a><\/p>$/);
+  expect(details.trim()).toMatch(/Already scoped\? <a [^>]+>Request a fixed \$299 Wise B2B invoice<\/a><\/p>$/);
 });
 
 it("shows uncached intake instructions on checkout return", async () => {
