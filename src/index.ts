@@ -1627,7 +1627,7 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
     </section>
     <section class="block" id="more-pistack-tools" aria-labelledby="more-pistack-tools-heading">
       <h2 id="more-pistack-tools-heading">More deterministic tools by PiStack</h2>
-      <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="https://pistacks.com">${PRODUCTS.length} PiStack utilities</a> and <a href="https://pistacks.com/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
+      <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="${HUB_ORIGIN}/">${PRODUCTS.length} PiStack utilities</a> and <a href="${HUB_ORIGIN}/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
       ${renderLiveValidatorGrid("atlassian-docs")}
     </section>
   `;
@@ -1654,7 +1654,7 @@ const REDIRECT_HOSTS = new Map([
   ["clearlabels.preps.in", "clearlabels.pistacks.com"],
 ]);
 
-const APEX_HOSTS = new Set(["pistacks.com", "localhost", "127.0.0.1", "[::1]"]);
+const APEX_HOSTS = new Set(["pistacks.com", "localhost", "127.0.0.1"]);
 const SHARED_PATHS = new Set([
   intakePath, "/favicon.png", "/logo.png", "/security", "/support", "/privacy", "/terms",
 ]);
@@ -1663,7 +1663,7 @@ const MOVED_PATHS = new Set([
 ]);
 
 const GATEWAY_HEADERS = [
-  "Accept", "Accept-Encoding", "Accept-Language", "Authorization", "Cookie", "Origin",
+  "Accept", "Accept-Encoding", "Accept-Language", "Authorization", "Origin",
   "Content-Type", "Content-Length", "Content-Encoding", "User-Agent", "Referer",
   "If-None-Match", "If-Modified-Since", "If-Match", "If-Range", "Range", "Cache-Control",
   "Access-Control-Request-Headers", "Access-Control-Request-Method", "Sec-Fetch-Site",
@@ -1699,26 +1699,36 @@ export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     try {
-      const targetHost = REDIRECT_HOSTS.get(url.hostname);
+      const hostname = url.hostname.replace(/\.+$/, "");
+      const targetHost = REDIRECT_HOSTS.get(hostname);
       if (targetHost) {
         return Response.redirect(`https://${targetHost}${url.pathname}${url.search}`, 301);
       }
 
-      const atlassianSpec = ATLASSIAN_HOST_SITES[url.hostname];
-      if (atlassianSpec) {
-        const hostRes = renderAtlassianHostPage(atlassianSpec, url.pathname);
+      const isHub = hostname === "hub.pistacks.com";
+      const isApex = APEX_HOSTS.has(hostname);
+      if (!isHub && !isApex) {
+        if (!Object.hasOwn(ATLASSIAN_HOST_SITES, hostname)) {
+          return new Response("Misdirected Request", { status: 421 });
+        }
+        const hostRes = renderAtlassianHostPage(ATLASSIAN_HOST_SITES[hostname], url.pathname);
         if (hostRes) {
           return hostRes;
         }
       }
       const hubOrigin = env.HUB_ORIGIN || HUB_ORIGIN;
-      const isHub = url.hostname === "hub.pistacks.com";
       const origin = isHub ? hubOrigin : env.SITE_ORIGIN || APEX_ORIGIN;
       const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
 
       const shared = SHARED_PATHS.has(url.pathname) || url.pathname.startsWith("/services/") ||
         url.pathname.startsWith("/samples/") || url.pathname === `/${indexNowKey}.txt`;
-      if (APEX_HOSTS.has(url.hostname) && !shared) {
+      if (isApex && !shared) {
+        if (url.pathname === "/" && (url.searchParams.has("audit_paid") || url.searchParams.get("source") === "polar")) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: hubOrigin + "/" + url.search, "Cache-Control": "no-store" },
+          });
+        }
         if (url.pathname.startsWith("/products/") || MOVED_PATHS.has(url.pathname)) {
           return Response.redirect(hubOrigin + url.pathname + url.search, 301);
         }
@@ -1750,7 +1760,7 @@ export default {
         return response;
       }
       const auditAlias = url.pathname === "/services/clearrenewal-audit";
-      if (auditAlias && !isHub && !APEX_HOSTS.has(url.hostname)) {
+      if (auditAlias && !isHub && !isApex) {
         return Response.redirect(new URL(RENEWAL_PATH + url.search, url).href, 301);
       }
       if (url.pathname === EXCEL_PATH || url.pathname === RENEWAL_PATH || auditAlias) {

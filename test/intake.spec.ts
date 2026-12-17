@@ -113,7 +113,7 @@ it.each([endpoint, endpoint.replace("pistacks.com", "hub.pistacks.com")])(
     const body = JSON.stringify({ ...payload, service: "excel-sales-dashboard", requestType: "fixed_invoice" });
     const send = vi.fn().mockResolvedValue({ messageId: "test" });
     const env = { INTAKE_EMAIL: { send } } as unknown as Env;
-    for (const [url, internal] of [[endpoint, "1"], [endpoint.replace("pistacks.com", "preview.test"), "0"], [endpoint, "0"]]) {
+    for (const [url, internal] of [[endpoint, "1"], ["https://localhost/api/v1/service-intake", "0"], [endpoint, "0"]]) {
       send.mockClear();
       const ctx = createExecutionContext();
       const req = post(body, { "x-ops-telemetry-test": "1", "X-PiStack-Internal": internal }, url);

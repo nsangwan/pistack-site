@@ -15,6 +15,6 @@ Domain bindings are managed outside Wrangler. Route both columns to this Worker 
 | clearbudget.pistacks.com | clearbudget.preps.in |
 | clearlabels.pistacks.com | clearlabels.preps.in |
 
-On `pistacks.com` and localhost, the Worker serves service pages, intake, sample workbooks, logo, favicon, security, support, legal pages and IndexNow verification directly. Product pages, catalog and MCP discovery JSON, and `llms.txt` redirect permanently to the hub. All other requests, including `/mcp`, go to the B2B Sourcing Network via the `CELLGRID_GATEWAY` service binding to `cellgrid-gateway`. Only host-only gateway cookies pass through.
+On `pistacks.com` and localhost, the Worker serves service pages, intake, sample workbooks, logo, favicon, security, support, legal pages and IndexNow verification directly. Product pages, catalog and MCP discovery JSON, and `llms.txt` redirect permanently to the hub. Legacy Polar checkout returns at the apex root redirect to the hub with an uncached 302. All other requests, including `/mcp`, go to the B2B Sourcing Network via the `CELLGRID_GATEWAY` service binding to `cellgrid-gateway`. Incoming cookies never reach the gateway. Only host-only cookies pass through on responses. Unrecognized hosts receive HTTP 421.
 
 Preview the studio with `npm run dev -- --local --local-upstream hub.pistacks.com`. To preview the sourcing app through the apex locally, run the gateway Worker alongside `npm run dev -- --local`.

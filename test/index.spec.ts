@@ -158,6 +158,33 @@ describe("pistacks.com Worker Suite Hub", () => {
     }
   });
 
+  it.each(["?source=polar&audit_paid=clearrenewal&ref=a%2Fb&ref=c+d", "?source=polar", "?audit_paid="])(
+    "preserves legacy checkout returns on the apex for %s", async query => {
+      const response = await SELF.fetch("https://pistacks.com/" + query, { redirect: "manual" });
+      expect(response.status).toBe(302);
+      expect(response.headers.get("Location")).toBe("https://hub.pistacks.com/" + query);
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    }
+  );
+
+  it.each(["preview.test", "pistacks.com.example", "unknown.pistacks.com.", "constructor", "__proto__"])(
+    "rejects unrecognized host %s before routing", async host => {
+      for (const path of ["/", "/services/clearrenewal-audit", "/api/v1/service-intake", "/logo.png"]) {
+        const response = await worker.fetch(new Request(`https://${host}${path}`), {} as Env);
+        expect(response.status).toBe(421);
+      }
+    }
+  );
+
+  it("normalizes trailing dots before routing apex, hub, alias and Atlassian requests", async () => {
+    const get = (host: string) => worker.fetch(new Request(`https://${host}/`), {} as Env);
+    expect((await get("pistacks.com.")).status).toBe(503);
+    expect((await get("127.0.0.1")).status).toBe(503);
+    expect(await (await get("hub.pistacks.com..")).text()).toContain('rel="canonical" href="https://hub.pistacks.com/"');
+    expect((await get("www.pistacks.com.")).headers.get("Location")).toBe("https://pistacks.com/");
+    expect(await (await get("clearmark.pistacks.com.")).text()).toContain("Runs on Atlassian");
+  });
+
   it("shows uncached audit instructions only on the ClearRenewal return", async () => {
     const res = await SELF.fetch("https://hub.pistacks.com/?source=polar&audit_paid=clearrenewal");
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -341,6 +368,8 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain("Runs on Atlassian");
       expect(html).toContain("$0.20 / user / month");
       expect(html).toContain("More deterministic tools by PiStack");
+      expect(html).toContain('href="https://hub.pistacks.com/">');
+      expect(html).toContain('href="https://hub.pistacks.com/mcp">');
       expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
       expect(html).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
       expect(html).toContain("https://cbam.pistacks.com/cn-7318-fasteners-cbam-calculator");

@@ -131,7 +131,8 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
     ? `Sent to Nitin Sangwan (nitin@pistacks.com) · Reference ${referenceId}. Expect a reply within 24 hours. You can attach redacted files below.`
     : "Your request hasn’t been sent. " + fallback;
 
-  if (["pistacks.com", "hub.pistacks.com"].includes(new URL(request.url).hostname) && !internal) {
+  const hostname = new URL(request.url).hostname.replace(/\.+$/, "");
+  if (["pistacks.com", "hub.pistacks.com"].includes(hostname) && !internal) {
     if (delivered) {
       emitOps(ctx, request, { app: OPS_APP, kind: "funnel", stage: "lead_intent",
         route: intakePath, context: service + ":" + requestType });

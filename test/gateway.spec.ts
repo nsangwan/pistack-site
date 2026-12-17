@@ -6,11 +6,11 @@ const apex = "https://pistacks.com";
 const hub = "https://hub.pistacks.com";
 
 it.each([
-  "/", "/index.html", "/mcp", "/healthz", "/readyz", "/assets/app.js", "/cellgrid.svg",
+  "/", "/?source=other", "/mcp?source=polar", "/index.html?audit_paid=1", "/index.html", "/mcp", "/healthz", "/readyz", "/assets/app.js", "/cellgrid.svg",
   "/health", "/sitemap.xml", "/robots.txt", "/buyers/a%20b?ref=a%2Fb&ref=c+d",
 ])("forwards %s to the gateway with a fixed authority", async path => {
   const spoofed = ["X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-For", "Forwarded", "X-Forwarded-Port"];
-  const headers = new Headers({ Host: "other.example" });
+  const headers = new Headers({ Host: "other.example", Cookie: "session=private" });
   for (const name of spoofed) headers.set(name, "untrusted");
   const fetch = vi.fn(async (_request: Request) => new Response("gateway", { status: 202 }));
   const response = await worker.fetch(new Request(apex + path, { headers }), {
@@ -22,6 +22,7 @@ it.each([
   const [request] = fetch.mock.calls[0];
   expect(request.url).toBe(apex + path);
   expect(request.headers.get("Host")).toBe("pistacks.com");
+  expect(request.headers.has("Cookie")).toBe(false);
   for (const name of spoofed) expect(request.headers.has(name)).toBe(false);
 });
 
@@ -32,7 +33,6 @@ it("streams MCP POSTs from localhost and returns only host-only session cookies"
     "Content-Type": "application/json", "Content-Length": String(body.length),
     "MCP-Protocol-Version": "2025-06-18", "Mcp-Session-Id": "session",
     "If-None-Match": '"abc"', "If-Modified-Since": "Tue, 01 Jan 2030 00:00:00 GMT",
-    Cookie: "session=test",
   };
   const safe = ["session=test; Secure; HttpOnly", "pref=1; Expires=Tue, 01 Jan 2030 00:00:00 GMT"];
   const fetch = vi.fn(async (_request: Request) => {
@@ -43,11 +43,12 @@ it("streams MCP POSTs from localhost and returns only host-only session cookies"
     return result;
   });
   const response = await worker.fetch(new Request("http://localhost:5108/mcp?q=1", {
-    method: "POST", headers, body,
+    method: "POST", headers: { ...headers, Cookie: "session=test" }, body,
   }), { CELLGRID_GATEWAY: { fetch } } as unknown as Env);
   const [request] = fetch.mock.calls[0];
   expect(request.url).toBe(apex + "/mcp?q=1");
   expect(request.method).toBe("POST");
+  expect(request.headers.has("Cookie")).toBe(false);
   for (const [name, value] of Object.entries(headers)) expect(request.headers.get(name), name).toBe(value);
   expect(await request.text()).toBe(body);
   expect(response.headers.getSetCookie()).toEqual(safe);
