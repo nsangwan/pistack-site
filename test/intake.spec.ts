@@ -106,7 +106,8 @@ it("limits repeated malformed submissions per client", async () => {
   expect((await worker.fetch(post("{", headers), {} as Env)).status).toBe(429);
 });
 
-it("reports only the public production invoice intent and omits buyer details", async () => {
+it.each([endpoint, endpoint.replace("pistacks.com", "hub.pistacks.com")])(
+  "reports only public production invoice intent at %s and omits buyer details", async (endpoint) => {
   const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
   try {
     const body = JSON.stringify({ ...payload, service: "excel-sales-dashboard", requestType: "fixed_invoice" });
@@ -138,7 +139,7 @@ it("reports only the public production invoice intent and omits buyer details", 
 });
 
 it("links live workbenches from home and their product pages", async () => {
-  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  const home = await (await SELF.fetch("https://hub.pistacks.com/")).text();
   for (const name of [
     "ClearDeduct", "ClearDeal", "ClearFiduciary", "ClearCosIng", "ClearPO", "ClearLevel",
     "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid", "ClearDraw", "ClearEPR", "ClearSPA",
@@ -147,7 +148,7 @@ it("links live workbenches from home and their product pages", async () => {
     const href = `href="https://${slug}.pistacks.com"`;
     expect(home).toContain(href);
     expect(home).toContain(`href="/products/${slug}"`);
-    const product = await SELF.fetch("https://pistacks.com/products/" + slug);
+    const product = await SELF.fetch("https://hub.pistacks.com/products/" + slug);
     expect(product.status).toBe(200);
     const html = await product.text();
     expect(html).toContain(`<h1>${name}</h1>`);
@@ -161,9 +162,9 @@ it.each([
   ["clearepr", "$149/file"],
   ["clearspa", "$149/month Solo · $299/month Team"],
 ])("shows Wise invoice pricing on the %s card and profile", async (slug, price) => {
-  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  const home = await (await SELF.fetch("https://hub.pistacks.com/")).text();
   const card = home.split(`id="product-${slug}"`)[1]?.split("</article>")[0];
-  const profile = await (await SELF.fetch("https://pistacks.com/products/" + slug)).text();
+  const profile = await (await SELF.fetch("https://hub.pistacks.com/products/" + slug)).text();
   expect(card).toContain(price + " · Wise B2B invoice");
   expect(card).not.toMatch(/polar\.sh/i);
   expect(profile).toContain(price + " · Wise B2B invoice");
@@ -176,7 +177,7 @@ it.each([
   ["clearlease", "$299/building"],
   ["clearroof", "$29/report"],
 ])("shows direct invoice pricing on the %s profile", async (slug, price) => {
-  const html = await (await SELF.fetch("https://pistacks.com/products/" + slug)).text();
+  const html = await (await SELF.fetch("https://hub.pistacks.com/products/" + slug)).text();
   expect(html).toContain(price + " · Direct B2B invoice");
 });
 
@@ -196,7 +197,7 @@ it("preserves all four lifetime and sunset clauses byte for byte", async () => {
 });
 
 it("links the ClearInvoice and ClearSheet workbenches with their existing profiles", async () => {
-  const home = await (await SELF.fetch("https://pistacks.com/")).text();
+  const home = await (await SELF.fetch("https://hub.pistacks.com/")).text();
   for (const slug of ["clearinvoice-eu", "clearsheet-mcp"]) {
     expect(home).toContain(`href="/products/${slug}"`);
     expect(home).toContain(`href="https://${slug.split("-")[0]}.pistacks.com${slug === "clearinvoice-eu" ? "/setup" : ""}"`);

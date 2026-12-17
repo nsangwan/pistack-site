@@ -80,7 +80,7 @@ function invalid(request: Request, status: number, error: string) {
   return Response.json({ ok: false, error }, { status });
 }
 
-export async function serviceIntake(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMAIL">, ctx?: ExecutionContext): Promise<Response> {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   const bucket = failures.get(request.headers.get("CF-Connecting-IP") ?? "");
   if (bucket && bucket.count >= 10 && bucket.until > Date.now()) {
@@ -131,7 +131,7 @@ export async function serviceIntake(request: Request, env: Env, ctx?: ExecutionC
     ? `Sent to Nitin Sangwan (nitin@pistacks.com) · Reference ${referenceId}. Expect a reply within 24 hours. You can attach redacted files below.`
     : "Your request hasn’t been sent. " + fallback;
 
-  if (new URL(request.url).hostname === "pistacks.com" && !internal) {
+  if (["pistacks.com", "hub.pistacks.com"].includes(new URL(request.url).hostname) && !internal) {
     if (delivered) {
       emitOps(ctx, request, { app: OPS_APP, kind: "funnel", stage: "lead_intent",
         route: intakePath, context: service + ":" + requestType });

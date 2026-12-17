@@ -57,19 +57,22 @@ it("shows uncached instructions after checkout", async () => {
   }
 });
 
-it("redirects the audit alias permanently and preserves checkout state", async () => {
+it("serves the audit alias directly and preserves checkout state", async () => {
   for (const query of ["", "?checkout=success"]) {
     const response = await SELF.fetch(origin + "/services/clearrenewal-audit" + query, { redirect: "manual" });
-    expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe(origin + path + query);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`rel="canonical" href="${origin}${path}"`);
+    expect(html.includes("Next step after checkout")).toBe(Boolean(query));
   }
 });
 
 it("links the canonical audit from services and the sitemap", async () => {
-  const home = await (await SELF.fetch(origin)).text();
+  const hub = "https://hub.pistacks.com";
+  const home = await (await SELF.fetch(hub)).text();
   expect(home.split('id="services"')[1].split("</section>")[0]).toContain(`href="${path}">View audit scope and sample`);
-  const sitemap = await (await SELF.fetch(origin + "/sitemap.xml")).text();
-  expect(sitemap).toContain(`<loc>${origin}${path}</loc>`);
+  const sitemap = await (await SELF.fetch(hub + "/sitemap.xml")).text();
+  expect(sitemap).toContain(`<loc>${hub}${path}</loc>`);
 });
 
 it("serves an intact audit workbook with reconciled formulas and no cached errors", async () => {

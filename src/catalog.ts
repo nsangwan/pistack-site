@@ -107,7 +107,7 @@ function privateApifyActor(
     railLabel: "Apify 256 MB Data Pipelines",
     status: "Private · Cloud run verified",
     privatePreview: true,
-    primaryUrl: `https://pistacks.com/products/${actor.slug}`,
+    primaryUrl: `https://hub.pistacks.com/products/${actor.slug}`,
     actionLabel: "View pipeline details",
     pricingSummary: "Pay-Per-Event · 256 MB",
   };

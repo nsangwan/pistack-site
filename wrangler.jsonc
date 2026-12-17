@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pistack-site",
   "main": "src/index.ts",
+  "services": [{ "binding": "CELLGRID_GATEWAY", "service": "cellgrid-gateway" }],
   "send_email": [{ "name": "INTAKE_EMAIL", "destination_address": "nitin.sngwn@gmail.com" }],
   "compatibility_date": "2026-12-13",
   "assets": {
@@ -16,6 +17,7 @@
     }
   },
   "vars": {
+    "HUB_ORIGIN": "https://hub.pistacks.com",
     "SITE_ORIGIN": "https://pistacks.com",
     "SUPPORT_EMAIL": "hello@pistacks.com",
     "INDEXNOW_KEY": "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c"

@@ -3,6 +3,14 @@ import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec 
 import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
+interface Env extends Omit<Cloudflare.Env, "CELLGRID_GATEWAY" | "HUB_ORIGIN"> {
+  CELLGRID_GATEWAY?: Fetcher;
+  HUB_ORIGIN?: string;
+}
+
+const HUB_ORIGIN = "https://hub.pistacks.com";
+const APEX_ORIGIN = "https://pistacks.com";
+
 function esc(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -66,9 +74,10 @@ function renderLayout(opts: {
   mainHtml: string;
 }): string {
   const canonical = `${opts.origin}${opts.canonicalPath}`;
+  const directory = opts.origin === APEX_ORIGIN ? HUB_ORIGIN : "";
   const navItems: Array<{ key: typeof opts.currentNav; href: string; label: string }> = [
-    { key: "home", href: "/", label: "Workflow Suite" },
-    { key: "mcp", href: "/mcp", label: "MCP Servers" },
+    { key: "home", href: directory + "/", label: "Workflow Suite" },
+    { key: "mcp", href: directory + "/mcp", label: "MCP Servers" },
     { key: "security", href: "/security", label: "Security & Verifiers" },
     { key: "support", href: "/support", label: "Support & SLA" },
   ];
@@ -708,7 +717,7 @@ function renderLayout(opts: {
 <body>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand-link" href="/">
+      <a class="brand-link" href="${directory}/">
         <img src="/logo.png" alt="PiStack logo" width="34" height="34">
         <span>PiStack</span>
       </a>
@@ -724,12 +733,12 @@ function renderLayout(opts: {
     <div class="shell footer-inner">
       <div>PiStack Software · Verified B2B Workflow Plumbing · Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
       <div class="footer-links">
-        <a href="/mcp">MCP Registry</a>
+        <a href="${directory}/mcp">MCP Registry</a>
         <a href="/security">Security &amp; Verifiers</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/terms">Terms of Service</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="/sitemap.xml">Sitemap</a>
+        <a href="${directory}/llms.txt">llms.txt</a>
+        <a href="${directory}/sitemap.xml">Sitemap</a>
         <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistacks.com">Flag broken link or doc issue — notifies PiStack engineering</button>
       </div>
     </div>
@@ -1097,6 +1106,7 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
       <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
       <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
       <a href="#services">View fixed-price services ↓</a>
+      ${origin === HUB_ORIGIN ? ' · <a href="https://pistacks.com">B2B Sourcing Network</a>' : ""}
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
           <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
@@ -1636,12 +1646,54 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
 
 const REDIRECT_HOSTS = new Map([
   ["www.pistacks.com", "pistacks.com"],
-  ["pistack.preps.in", "pistacks.com"],
+  ["pistack.preps.in", "hub.pistacks.com"],
+  ["www.hub.pistacks.com", "hub.pistacks.com"],
   ["clearmark.preps.in", "clearmark.pistacks.com"],
   ["cleartest.preps.in", "cleartest.pistacks.com"],
   ["clearbudget.preps.in", "clearbudget.pistacks.com"],
   ["clearlabels.preps.in", "clearlabels.pistacks.com"],
 ]);
+
+const APEX_HOSTS = new Set(["pistacks.com", "localhost", "127.0.0.1", "[::1]"]);
+const SHARED_PATHS = new Set([
+  intakePath, "/favicon.png", "/logo.png", "/security", "/support", "/privacy", "/terms",
+]);
+const MOVED_PATHS = new Set([
+  "/.well-known/mcp.json", "/mcp.json", "/api/catalog", "/catalog.json", "/llms.txt",
+]);
+
+const GATEWAY_HEADERS = [
+  "Accept", "Accept-Encoding", "Accept-Language", "Authorization", "Cookie", "Origin",
+  "Content-Type", "Content-Length", "Content-Encoding", "User-Agent", "Referer",
+  "If-None-Match", "If-Modified-Since", "If-Match", "If-Range", "Range", "Cache-Control",
+  "Access-Control-Request-Headers", "Access-Control-Request-Method", "Sec-Fetch-Site",
+  "MCP-Protocol-Version", "Mcp-Session-Id", "Last-Event-ID", "Idempotency-Key",
+];
+
+async function forwardToGateway(request: Request, url: URL, gateway?: Fetcher): Promise<Response> {
+  if (!gateway) {
+    return new Response("Service Unavailable", { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const headers = new Headers({ Host: "pistacks.com" });
+  for (const name of GATEWAY_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  const forwarded = new Request(APEX_ORIGIN + url.pathname + url.search, {
+    method: request.method, headers, body: request.body, redirect: "manual",
+  });
+  const response = await gateway.fetch(forwarded);
+  if (!response.headers.has("Set-Cookie")) return response;
+
+  // Keep host-only sessions and handle each cookie separately (Expires can contain commas).
+  const filtered = new Response(response.body, response);
+  filtered.headers.delete("Set-Cookie");
+  for (const cookie of response.headers.getSetCookie()) {
+    if (!/;\s*domain\s*=/i.test(cookie)) filtered.headers.append("Set-Cookie", cookie);
+  }
+  return filtered;
+}
 
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
@@ -1659,8 +1711,19 @@ export default {
           return hostRes;
         }
       }
-      const origin = env.SITE_ORIGIN || "https://pistacks.com";
+      const hubOrigin = env.HUB_ORIGIN || HUB_ORIGIN;
+      const isHub = url.hostname === "hub.pistacks.com";
+      const origin = isHub ? hubOrigin : env.SITE_ORIGIN || APEX_ORIGIN;
       const indexNowKey = env.INDEXNOW_KEY || "7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c";
+
+      const shared = SHARED_PATHS.has(url.pathname) || url.pathname.startsWith("/services/") ||
+        url.pathname.startsWith("/samples/") || url.pathname === `/${indexNowKey}.txt`;
+      if (APEX_HOSTS.has(url.hostname) && !shared) {
+        if (url.pathname.startsWith("/products/") || MOVED_PATHS.has(url.pathname)) {
+          return Response.redirect(hubOrigin + url.pathname + url.search, 301);
+        }
+        return await forwardToGateway(request, url, env.CELLGRID_GATEWAY);
+      }
 
       if (url.pathname === intakePath) {
         const response = await serviceIntake(request, env, ctx);
@@ -1686,10 +1749,11 @@ export default {
         if (auditReturn) response.headers.set("Cache-Control", "no-store");
         return response;
       }
-      if (url.pathname === "/services/clearrenewal-audit") {
+      const auditAlias = url.pathname === "/services/clearrenewal-audit";
+      if (auditAlias && !isHub && !APEX_HOSTS.has(url.hostname)) {
         return Response.redirect(new URL(RENEWAL_PATH + url.search, url).href, 301);
       }
-      if (url.pathname === EXCEL_PATH || url.pathname === RENEWAL_PATH) {
+      if (url.pathname === EXCEL_PATH || url.pathname === RENEWAL_PATH || auditAlias) {
         const renderService = url.pathname === EXCEL_PATH ? renderExcelService : renderRenewalService;
         const checkoutReturn = url.searchParams.get("checkout") === "success";
         const response = htmlResponse(renderService(origin, checkoutReturn));
@@ -1698,7 +1762,8 @@ export default {
       }
       if (url.pathname.startsWith("/products/")) {
         const slug = url.pathname.slice("/products/".length).replace(/\/+$/, "");
-        const product = PRODUCTS.find((p) => p.slug === slug);
+        const canonicalSlug = isHub && slug === "clearmark" ? "clearmark-confluence" : slug;
+        const product = PRODUCTS.find((p) => p.slug === canonicalSlug);
         if (product) {
           return htmlResponse(renderProductPage(product, origin));
         }

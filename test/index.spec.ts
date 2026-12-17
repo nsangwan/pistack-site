@@ -5,7 +5,7 @@ import worker from "../src/index";
 
 describe("pistacks.com Worker Suite Hub", () => {
   it("keeps Polar checkout links on software cards and out of services", async () => {
-    const html = await (await SELF.fetch("https://pistacks.com/")).text();
+    const html = await (await SELF.fetch("https://hub.pistacks.com/")).text();
     expect(html.split('id="services"')[1].split("</section>")[0]).not.toMatch(/polar/i);
     const software = PRODUCTS.filter(p => p.checkoutUrl?.startsWith("https://buy.polar.sh/"));
     expect(software).toHaveLength(7);
@@ -50,7 +50,8 @@ describe("pistacks.com Worker Suite Hub", () => {
 
   it.each([
     ["www.pistacks.com", "pistacks.com"],
-    ["pistack.preps.in", "pistacks.com"],
+    ["pistack.preps.in", "hub.pistacks.com"],
+    ["www.hub.pistacks.com", "hub.pistacks.com"],
     ["clearmark.preps.in", "clearmark.pistacks.com"],
     ["cleartest.preps.in", "cleartest.pistacks.com"],
     ["clearbudget.preps.in", "clearbudget.pistacks.com"],
@@ -66,8 +67,8 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("supports HEAD on hub pages, discovery, static assets and Atlassian docs", async () => {
-    const urls = ["/", "/mcp", "/.well-known/mcp.json", "/llms.txt", "/logo.png", "/sitemap.xml"]
-      .map((path) => `https://pistacks.com${path}`);
+    const urls = ["/", "/health", "/mcp", "/.well-known/mcp.json", "/llms.txt", "/logo.png", "/sitemap.xml"]
+      .map((path) => `https://hub.pistacks.com${path}`);
     for (const app of ["clearmark", "cleartest", "clearbudget", "clearlabels"]) {
       for (const path of ["/", "/docs", "/eula", "/privacy"]) {
         urls.push(`https://${app}.pistacks.com${path}`);
@@ -81,7 +82,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("links the ClearDORA profile to its compiler, validator and MCP server", async () => {
-    const res = await SELF.fetch("https://pistacks.com/products/cleardora");
+    const res = await SELF.fetch("https://hub.pistacks.com/products/cleardora");
     expect(res.status).toBe(200);
     const html = await res.text();
     for (const value of [
@@ -92,7 +93,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("directs private Apify pipeline inquiries to support", async () => {
-    const res = await SELF.fetch("https://pistacks.com/products/apify-google-play-intel-scraper");
+    const res = await SELF.fetch("https://hub.pistacks.com/products/apify-google-play-intel-scraper");
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("Private · Cloud run verified");
@@ -101,7 +102,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("renders homepage with accessible rail filter tabs, responsive matrix, and Organization JSON-LD", async () => {
-    const res = await SELF.fetch("https://pistacks.com/");
+    const res = await SELF.fetch("https://hub.pistacks.com/");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
@@ -110,6 +111,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://ops.pistacks.com https://static.cloudflareinsights.com");
     expect(csp).toContain("connect-src 'self' https://ops.pistacks.com https://cloudflareinsights.com");
     const html = await res.text();
+    expect(html).toContain('<link rel="canonical" href="https://hub.pistacks.com/">');
+    expect(html).toContain('href="https://pistacks.com">B2B Sourcing Network');
     expect(html).toContain("AI-compiled business workflow plumbing");
     expect(html).toContain('role="tablist"');
     expect(html).toContain('hidden="until-found"');
@@ -144,7 +147,7 @@ describe("pistacks.com Worker Suite Hub", () => {
 
   it("links both fixed-price services from the homepage and discovery file", async () => {
     for (const path of ["/", "/llms.txt"]) {
-      const body = await (await SELF.fetch("https://pistacks.com" + path)).text();
+      const body = await (await SELF.fetch("https://hub.pistacks.com" + path)).text();
       expect(body).toContain("ClearInvoice EU Setup");
       expect(body).toContain("$329 / $649 / $1,089");
       expect(body).toContain("€299 / €599 / €999");
@@ -156,7 +159,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("shows uncached audit instructions only on the ClearRenewal return", async () => {
-    const res = await SELF.fetch("https://pistacks.com/?source=polar&audit_paid=clearrenewal");
+    const res = await SELF.fetch("https://hub.pistacks.com/?source=polar&audit_paid=clearrenewal");
     expect(res.headers.get("cache-control")).toBe("no-store");
     const banner = (await res.text()).split('<section class="hero">')[0];
     expect(banner).toContain('class="audit-confirmation"');
@@ -166,7 +169,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(banner).toContain("subscription or invoice CSV");
     expect(banner).toContain("48-hour clock");
     for (const query of ["", "?audit_paid=other"]) {
-      const home = await SELF.fetch("https://pistacks.com/" + query);
+      const home = await SELF.fetch("https://hub.pistacks.com/" + query);
       expect(await home.text()).not.toContain('class="audit-confirmation"');
     }
   });
@@ -174,7 +177,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   const clearSheetCheckout = "https://buy.polar.sh/polar_cl_nQPtlPd2Yfnh5jXgud3w40IdkbroAqFWbrcL22pDYzD";
 
   it("attributes ClearSheet compiler, skill and credit-pack clicks on the homepage", async () => {
-    const html = await (await SELF.fetch("https://pistacks.com/")).text();
+    const html = await (await SELF.fetch("https://hub.pistacks.com/")).text();
     expect(html).toContain('href="https://clearsheet.pistacks.com" data-ops-stage="upgrade_click" data-ops-context="home:clearsheet-mcp">Open ClearSheet Workbook Compiler</a>');
     const pro = 'data-ops-stage="upgrade_click" data-ops-context="pro:clearsheet-mcp"';
     expect(html).toContain(`href="https://clawhub.ai/nsangwan/skills/clearsheet-mcp" ${pro}`);
@@ -182,7 +185,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("serves the canonical ClearSheet profile with MCP and one-time pricing", async () => {
-    const url = "https://pistacks.com/products/clearsheet-mcp";
+    const url = "https://hub.pistacks.com/products/clearsheet-mcp";
     const res = await SELF.fetch(url);
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -193,15 +196,15 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("serves /.well-known/mcp.json with CORS and all 9 Streamable HTTP server definitions", async () => {
-    const res = await SELF.fetch("https://pistacks.com/.well-known/mcp.json");
+    const res = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     const body = (await res.json()) as { publisher: { name: string }; servers: Array<{ endpoint: string; registryName: string }> };
     expect(body.publisher).toMatchObject({
       name: "PiStack",
-      url: "https://pistacks.com",
+      url: "https://hub.pistacks.com",
       support_email: "hello@pistacks.com",
-      logo: "https://pistacks.com/logo.png",
+      logo: "https://hub.pistacks.com/logo.png",
     });
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearsheet.pistacks.com/mcp",
@@ -222,11 +225,11 @@ describe("pistacks.com Worker Suite Hub", () => {
 
   it("renders /mcp, /security, /support, /privacy, and /terms pages with aria-current navigation", async () => {
     for (const path of ["/mcp", "/security", "/support", "/privacy", "/terms"]) {
-      const res = await SELF.fetch(`https://pistacks.com${path}`);
+      const res = await SELF.fetch(`https://hub.pistacks.com${path}`);
       expect(res.status).toBe(200);
       const html = await res.text();
       expect(html).toContain("hello@pistacks.com");
-      expect(html).toContain(`href="https://pistacks.com${path}"`);
+      expect(html).toContain(`href="https://hub.pistacks.com${path}"`);
       if (path === "/mcp") {
         expect(html).toContain("https://dpp.pistacks.com/mcp");
         expect(html).toContain("https://cbam.pistacks.com/mcp");
@@ -246,7 +249,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("serves /llms.txt, /robots.txt, /sitemap.xml, and IndexNow verification key", async () => {
-    const llms = await SELF.fetch("https://pistacks.com/llms.txt");
+    const llms = await SELF.fetch("https://hub.pistacks.com/llms.txt");
     expect(llms.status).toBe(200);
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
@@ -259,39 +262,39 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
     expect(llmsText).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
 
-    const robots = await SELF.fetch("https://pistacks.com/robots.txt");
+    const robots = await SELF.fetch("https://hub.pistacks.com/robots.txt");
     expect(robots.status).toBe(200);
-    expect(await robots.text()).toContain("Sitemap: https://pistacks.com/sitemap.xml");
+    expect(await robots.text()).toContain("Sitemap: https://hub.pistacks.com/sitemap.xml");
 
-    const sitemap = await SELF.fetch("https://pistacks.com/sitemap.xml");
+    const sitemap = await SELF.fetch("https://hub.pistacks.com/sitemap.xml");
     expect(sitemap.status).toBe(200);
     expect(sitemap.headers.get("content-type")).toContain("application/xml");
     const sitemapText = await sitemap.text();
-    expect(sitemapText).toContain("<loc>https://pistacks.com/mcp</loc>");
-    expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardpp</loc>");
+    expect(sitemapText).toContain("<loc>https://hub.pistacks.com/mcp</loc>");
+    expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/cleardpp</loc>");
 
-    expect(sitemapText).toContain("<loc>https://pistacks.com/products/cleardora</loc>");
-    expect(sitemapText).toContain("<loc>https://pistacks.com/products/clearsheet-mcp</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/pistacks\.com\/products\/[^<]+/g)).size).toBe(41);
+    expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/cleardora</loc>");
+    expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/clearsheet-mcp</loc>");
+    expect(new Set(sitemapText.match(/<loc>https:\/\/hub\.pistacks\.com\/products\/[^<]+/g)).size).toBe(41);
 
-    const keyRes = await SELF.fetch("https://pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
+    const keyRes = await SELF.fetch("https://hub.pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
     expect(await keyRes.text()).toBe("7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c");
   });
 
   it("serves static /logo.png and /favicon.png assets and JSON /api/catalog", async () => {
-    const logo = await SELF.fetch("https://pistacks.com/logo.png");
+    const logo = await SELF.fetch("https://hub.pistacks.com/logo.png");
     expect(logo.status).toBe(200);
     expect(logo.headers.get("content-type")).toContain("image/png");
 
-    const catalog = await SELF.fetch("https://pistacks.com/api/catalog");
+    const catalog = await SELF.fetch("https://hub.pistacks.com/api/catalog");
     expect(catalog.status).toBe(200);
     const json = (await catalog.json()) as {
       count: number;
       products: Array<{ slug: string; mcpUrl?: string }>;
       mcp_servers: Array<{ endpoint: string }>;
     };
-    const alias = await SELF.fetch("https://pistacks.com/catalog.json");
+    const alias = await SELF.fetch("https://hub.pistacks.com/catalog.json");
     expect(alias.status).toBe(200);
     expect(await alias.json()).toEqual(json);
     expect(json.products).toContainEqual(expect.objectContaining({
@@ -308,7 +311,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("serves canonical /products/:slug detail pages including ClearDPP and returns 404 for unknown slugs", async () => {
-    const res = await SELF.fetch("https://pistacks.com/products/cleardpp");
+    const res = await SELF.fetch("https://hub.pistacks.com/products/cleardpp");
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("ClearDPP");
@@ -319,7 +322,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://dpp.pistacks.com/pricing");
     expect(html).toContain("SoftwareApplication");
 
-    const missing = await SELF.fetch("https://pistacks.com/products/does-not-exist");
+    const missing = await SELF.fetch("https://hub.pistacks.com/products/does-not-exist");
     expect(missing.status).toBe(404);
   });
 
@@ -521,7 +524,7 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("returns 404 HTML page for unknown routes", async () => {
-    const res = await SELF.fetch("https://pistacks.com/non-existent-route");
+    const res = await SELF.fetch("https://hub.pistacks.com/non-existent-route");
     expect(res.status).toBe(404);
     expect(await res.text()).toContain("Page not found");
   });
@@ -553,7 +556,7 @@ describe("pistacks.com Worker Suite Hub", () => {
         },
       } as unknown as Env;
       const res = await worker.fetch(
-        new Request("https://pistacks.com/broken-asset.png", {
+        new Request("https://hub.pistacks.com/broken-asset.png", {
           headers: { "x-ops-telemetry-test": "1", accept: "application/json" },
         }),
         brokenEnv,

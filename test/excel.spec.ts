@@ -57,12 +57,13 @@ it("shows uncached intake instructions on checkout return", async () => {
 });
 
 it("links the offer from the services section and canonical sitemap", async () => {
-  const home = await (await SELF.fetch(origin)).text();
+  const hub = "https://hub.pistacks.com";
+  const home = await (await SELF.fetch(hub)).text();
   const services = home.split('id="services"')[1].split("</section>")[0];
   expect(services).toContain(`href="${path}"`);
   expect(services).toContain("$299 one-time");
-  const sitemap = await (await SELF.fetch(origin + "/sitemap.xml")).text();
-  expect(sitemap).toContain(`<loc>${origin}${path}</loc>`);
+  const sitemap = await (await SELF.fetch(hub + "/sitemap.xml")).text();
+  expect(sitemap).toContain(`<loc>${hub}${path}</loc>`);
 });
 
 it("serves an intact Excel table with calculated and independently reconciled cents", async () => {
