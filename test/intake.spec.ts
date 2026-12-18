@@ -263,3 +263,109 @@ it.each(["billing-leakage-audit", "excel-sales-dashboard"])("accepts email alone
     }));
   }
 });
+
+it.each(["USD", "GBP", "EUR"] as const)("propagates %s invoice currency into draft and send_email payload", async currency => {
+  const send = vi.fn().mockResolvedValue({ messageId: "test" });
+  const env = { INTAKE_EMAIL: { send } } as unknown as Env;
+  const req = post(JSON.stringify({
+    service: "billing-leakage-audit",
+    requestType: "fixed_invoice",
+    currency,
+    email: "vcfo@ukfirm.co.uk",
+    notes: "4 Stripe contracts",
+  }));
+  const res = await worker.fetch(req, env);
+  expect(res.status).toBe(200);
+  const data = await res.json<{ ok: boolean; currency: string; delivered: boolean; referenceId: string; mailtoHref: string }>();
+  expect(data).toMatchObject({ ok: true, currency, delivered: true });
+  const draft = new URL(data.mailtoHref);
+  expect(draft.searchParams.get("subject")).toBe(`ClearRenewal — Fixed $399 B2B invoice (${currency}) — ${data.referenceId}`);
+  expect(draft.searchParams.get("body")).toContain(`Invoice currency: ${currency}`);
+  expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    subject: `ClearRenewal — Fixed $399 B2B invoice (${currency}) — ${data.referenceId}`,
+    text: expect.stringContaining(`Invoice currency: ${currency}`),
+    html: expect.stringContaining(`Invoice currency: ${currency}`),
+  }));
+});
+
+it.each(["CAD", "JPY", "usd", "gbp", "", null, 123, "<script>"])("rejects disallowed currency %j on service intake", async currency => {
+  const res = await SELF.fetch(post(JSON.stringify({ ...payload, currency })));
+  expect(res.status).toBe(400);
+});
+
+it("returns null Polar URLs from /api/v1/config when env vars are unset and allows HEAD/OPTIONS", async () => {
+  const res = await SELF.fetch("https://pistacks.com/api/v1/config");
+  expect(res.status).toBe(200);
+  expect(res.headers.get("Cache-Control")).toBe("no-store");
+  expect(await res.json()).toEqual({
+    polarAuditCheckoutUrl: null,
+    polarDashboardCheckoutUrl: null,
+    supportedCurrencies: ["USD", "GBP", "EUR"],
+  });
+  const head = await SELF.fetch("https://pistacks.com/api/v1/config", { method: "HEAD" });
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe("");
+  const postRes = await SELF.fetch("https://pistacks.com/api/v1/config", { method: "POST" });
+  expect(postRes.status).toBe(405);
+});
+
+it("validates Polar checkout URLs in /api/v1/config and rejects unsafe or non-Polar URLs", async () => {
+  const validAudit = "https://buy.polar.sh/polar_cl_audit123";
+  const validDashboard = "https://polar.sh/pistack/checkout/dash456";
+  const okRes = await worker.fetch(new Request("https://pistacks.com/api/v1/config"), {
+    POLAR_CHECKOUT_AUDIT_URL: `  ${validAudit}  `,
+    POLAR_CHECKOUT_DASHBOARD_URL: validDashboard,
+  } as unknown as Env);
+  expect(okRes.status).toBe(200);
+  expect(await okRes.json()).toEqual({
+    polarAuditCheckoutUrl: validAudit,
+    polarDashboardCheckoutUrl: validDashboard,
+    supportedCurrencies: ["USD", "GBP", "EUR"],
+  });
+
+  const invalidUrls = [
+    "http://buy.polar.sh/polar_cl_insecure",
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "https://evil.com/buy.polar.sh/checkout",
+    "https://buy.polar.sh.evil.com/polar_cl_spoof",
+    "https://user:pass@buy.polar.sh/polar_cl_creds",
+    "https://buy.polar.sh:8443/polar_cl_port",
+    "https://polar.sh/",
+    "not-a-url",
+  ];
+  for (const bad of invalidUrls) {
+    const res = await worker.fetch(new Request("https://pistacks.com/api/v1/config"), {
+      POLAR_CHECKOUT_AUDIT_URL: bad,
+      POLAR_CHECKOUT_DASHBOARD_URL: bad,
+    } as unknown as Env);
+    expect(await res.json(), bad).toEqual({
+      polarAuditCheckoutUrl: null,
+      polarDashboardCheckoutUrl: null,
+      supportedCurrencies: ["USD", "GBP", "EUR"],
+    });
+  }
+});
+
+it.each([
+  ["billing-leakage-audit", "POLAR_CHECKOUT_AUDIT_URL", "https://buy.polar.sh/polar_cl_audit123", "$399"],
+  ["excel-sales-dashboard", "POLAR_CHECKOUT_DASHBOARD_URL", "https://polar.sh/pistack/checkout/dash456", "$299"],
+])("renders validated Polar card checkout on %s only when configured with a valid Polar URL", async (slug, envKey, validUrl, price) => {
+  const withValid = await worker.fetch(
+    new Request(`https://pistacks.com/services/${slug}`),
+    { [envKey]: validUrl } as unknown as Env
+  );
+  expect(withValid.status).toBe(200);
+  const validHtml = await withValid.text();
+  expect(validHtml).toContain(`href="${validUrl}" data-ops-stage="upgrade_click" data-ops-context="${slug}:polar_checkout"`);
+  expect(validHtml).toContain(`Pay ${price} by card (Polar)`);
+
+  const withInvalid = await worker.fetch(
+    new Request(`https://pistacks.com/services/${slug}`),
+    { [envKey]: "javascript:alert(1)" } as unknown as Env
+  );
+  expect(withInvalid.status).toBe(200);
+  const invalidHtml = await withInvalid.text();
+  expect(invalidHtml).not.toContain("javascript:alert");
+  expect(invalidHtml).not.toContain("by card (Polar)");
+});

@@ -20,13 +20,17 @@ describe("pistacks.com Worker Suite Hub", () => {
   ])("offers inline scoping, sample and invoicing on %s", async (slug, price, sample) => {
     for (const query of ["", "?checkout=success"]) {
       const html = await (await SELF.fetch(`https://pistacks.com/services/${slug}${query}`)).text();
-      expect(html).not.toMatch(/buy\.polar\.sh|polar|data-ops-stage="upgrade_click"/i);
+      expect(html).not.toMatch(/buy\.polar\.sh/i);
       expect(html).toContain('href="#scope-intake">Request free scope check</a>');
       expect(html).toContain('<form id="scope-intake" action="/api/v1/service-intake" method="post"');
       expect(html).toContain(`name="service" value="${slug}"`);
-      for (const name of ["email", "requestType", "notes"]) {
+      for (const name of ["email", "requestType", "currency", "notes"]) {
         expect(html).toContain(`name="${name}"`);
       }
+      for (const code of ["USD", "GBP", "EUR"]) {
+        expect(html).toContain(`name="currency" value="${code}"`);
+      }
+      expect(html).toContain(`data-mode="fixed_invoice" aria-pressed="false" data-ops-stage="upgrade_click" data-ops-context="${slug}:invoice_mode"`);
       expect(html).toContain("Or email nitin@pistacks.com directly");
       expect(html).toContain("Copy scope summary");
       expect(html).toContain('name="company_website" tabindex="-1" autocomplete="off"');

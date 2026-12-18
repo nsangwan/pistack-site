@@ -76,6 +76,7 @@ it.each([
 
 it.each([
   "/services/billing-leakage-audit", "/services/excel-sales-dashboard", "/services/clearrenewal-audit",
+  "/api/v1/config",
   "/samples/clearrenewal-leakage-audit-sample.xlsx", "/samples/excel-sales-dashboard-sample.xlsx",
   "/logo.png", "/favicon.png", "/security", "/support", "/privacy", "/terms",
   "/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt",

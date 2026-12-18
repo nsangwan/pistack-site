@@ -1,4 +1,4 @@
-import { intakePath, renderIntake, serviceIntake } from "./serviceIntake";
+import { configPath, getServiceCheckoutConfig, intakePath, renderIntake, serviceConfig, serviceIntake } from "./serviceIntake";
 import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec } from "./atlassian-docs";
 import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
@@ -6,6 +6,8 @@ import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 interface Env extends Omit<Cloudflare.Env, "CELLGRID_GATEWAY" | "HUB_ORIGIN"> {
   CELLGRID_GATEWAY?: Fetcher;
   HUB_ORIGIN?: string;
+  POLAR_CHECKOUT_AUDIT_URL?: string;
+  POLAR_CHECKOUT_DASHBOARD_URL?: string;
 }
 
 const HUB_ORIGIN = "https://hub.pistacks.com";
@@ -308,6 +310,78 @@ function renderLayout(opts: {
     .intake-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
     .intake input::placeholder { color: var(--ink-muted); opacity: 1; }
     .intake button:disabled { cursor: wait; background: var(--line); }
+    .intake input:user-invalid { border-color: #942412; }
+    .intake-modes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .intake-modes button {
+      min-height: 44px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .intake-modes button[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--surface);
+      border-color: var(--line-strong);
+      font-weight: 700;
+    }
+    .currency-group {
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+    .currency-group legend {
+      font-weight: 600;
+      padding: 0;
+      margin-block-end: 0.35rem;
+    }
+    .currency-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    .currency-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: 44px;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .currency-pill input {
+      width: auto;
+      margin: 0;
+      accent-color: var(--ink);
+    }
+    .currency-pill:has(:checked) {
+      border-color: var(--line-strong);
+      background: var(--surface-subtle);
+    }
+    .card-checkout-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-top: 0.9rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+    }
     .renewal-actions { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
     .renewal-actions a {
       display: inline-flex;
@@ -905,13 +979,13 @@ function renderProductCard(p: ProductEntry, panel: string): string {
 
 const INVOICE_SETUP = "https://clearinvoice.pistacks.com/setup";
 
-function renderInvoiceRequest(price: number): string {
-  return `<p>Already scoped? <a href="#scope-intake" data-select-request="invoice">Request a fixed $${price} Wise B2B invoice</a></p>`;
+function renderInvoiceRequest(price: number, service: "billing-leakage-audit" | "excel-sales-dashboard"): string {
+  return `<p>Already scoped? <a href="#scope-intake" data-select-request="invoice" data-ops-stage="upgrade_click" data-ops-context="${service}:invoice_cta">Request a fixed $${price} Wise B2B invoice</a></p>`;
 }
 
 const EXCEL_PATH = "/services/excel-sales-dashboard";
 
-function renderExcelService(origin: string, checkoutReturn: boolean): string {
+function renderExcelService(origin: string, checkoutReturn: boolean, polarCheckoutUrl: string | null = null): string {
   return renderLayout({
     title: "Interactive Excel Sales Dashboard — $299 | PiStack",
     description: "Get an Excel sales dashboard you can refresh. We check the totals against your export and send the workbook within 24 hours of receiving your file and agreed reporting rules.",
@@ -927,7 +1001,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
       <div>
         <h1>Excel sales dashboard</h1>
         <p class="lead">We clean your sales export and build a refreshable Excel dashboard with monthly trends and two breakdowns of your choice. We check the totals against your export to the cent.</p>
-        ${renderIntake("excel-sales-dashboard")}
+        ${renderIntake("excel-sales-dashboard", polarCheckoutUrl)}
       </div>
       <aside class="sample-proof">
         <h2>Sample dashboard</h2>
@@ -964,7 +1038,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean): string {
         </article>
       </div>
       <p>We work from one export without accessing your production database. The price excludes live ERP connections, combining files and tax or accounting advice.</p>
-      ${renderInvoiceRequest(299)}
+      ${renderInvoiceRequest(299, "excel-sales-dashboard")}
     </section>`,
   });
 }
@@ -975,7 +1049,7 @@ const RENEWAL_INTAKE = `<aside class="audit-confirmation" role="status" aria-lab
   <p>Email 1–5 redacted signed agreement PDFs, a matching Stripe or Chargebee subscription or invoice CSV and your invoice or reference number to <a href="mailto:nitin@pistacks.com">nitin@pistacks.com</a>. Remove customer names, emails and bank details first. The 48-hour clock starts once intake is complete.</p>
 </aside>`;
 
-function renderRenewalService(origin: string, checkoutReturn: boolean): string {
+function renderRenewalService(origin: string, checkoutReturn: boolean, polarCheckoutUrl: string | null = null): string {
   return renderLayout({
     title: "ClearRenewal Revenue-Leakage Audit — $399 | PiStack",
     description: "Compare 1–5 signed B2B contracts with Stripe or Chargebee billing. Get an invoice-level workbook and correction checklist within 48 hours of complete intake.",
@@ -988,7 +1062,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
       <div>
         <h1>Billing leakage audit</h1>
         <p class="lead">We compare 1–5 redacted contracts with Stripe or Chargebee invoices. You get an Excel workbook showing missed charges by invoice and a checklist for correcting them.</p>
-        ${renderIntake("billing-leakage-audit")}
+        ${renderIntake("billing-leakage-audit", polarCheckoutUrl)}
       </div>
       <aside class="sample-proof">
         <h2>Sample audit</h2>
@@ -1024,7 +1098,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean): string {
           <p>You decide what to change. We don’t edit subscriptions or guarantee recovery.</p>
         </article>
       </div>
-      ${renderInvoiceRequest(399)}
+      ${renderInvoiceRequest(399, "billing-leakage-audit")}
     </section>
     <section class="block">
       <h2>How to protect customer data</h2>
@@ -1653,7 +1727,7 @@ const REDIRECT_HOSTS = new Map([
 
 const APEX_HOSTS = new Set(["pistacks.com", "localhost", "127.0.0.1"]);
 const SHARED_PATHS = new Set([
-  intakePath, "/favicon.png", "/logo.png", "/security", "/support", "/privacy", "/terms",
+  intakePath, configPath, "/favicon.png", "/logo.png", "/security", "/support", "/privacy", "/terms",
 ]);
 const MOVED_PATHS = new Set([
   "/.well-known/mcp.json", "/mcp.json", "/api/catalog", "/catalog.json", "/llms.txt",
@@ -1739,6 +1813,12 @@ export default {
         return response;
       }
 
+      if (url.pathname === configPath) {
+        const response = serviceConfig(request, env);
+        for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+        return response;
+      }
+
       if (request.method === "OPTIONS") {
         return new Response(null, {
           status: 204,
@@ -1761,9 +1841,12 @@ export default {
         return Response.redirect(new URL(RENEWAL_PATH + url.search, url).href, 301);
       }
       if (url.pathname === EXCEL_PATH || url.pathname === RENEWAL_PATH || auditAlias) {
-        const renderService = url.pathname === EXCEL_PATH ? renderExcelService : renderRenewalService;
+        const isExcel = url.pathname === EXCEL_PATH;
+        const checkoutConfig = getServiceCheckoutConfig(env);
+        const polarUrl = isExcel ? checkoutConfig.polarDashboardCheckoutUrl : checkoutConfig.polarAuditCheckoutUrl;
+        const renderService = isExcel ? renderExcelService : renderRenewalService;
         const checkoutReturn = url.searchParams.get("checkout") === "success";
-        const response = htmlResponse(renderService(origin, checkoutReturn));
+        const response = htmlResponse(renderService(origin, checkoutReturn, polarUrl));
         if (checkoutReturn) response.headers.set("Cache-Control", "no-store");
         return response;
       }

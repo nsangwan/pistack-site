@@ -1,11 +1,91 @@
 import { emitOps, OPS_APP } from "./opsTelemetry";
 
 export const intakePath = "/api/v1/service-intake";
+export const configPath = "/api/v1/config";
+export const ALLOWED_CURRENCIES = ["USD", "GBP", "EUR"] as const;
+export type Currency = (typeof ALLOWED_CURRENCIES)[number];
+
+const POLAR_CHECKOUT_HOSTS = new Set(["buy.polar.sh", "polar.sh"]);
+
+export function validatePolarCheckoutUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || /[\x00-\x1f\x7f]/.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password || parsed.port) return null;
+    if (!POLAR_CHECKOUT_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    if (!parsed.pathname || parsed.pathname === "/") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export interface ServiceConfigEnv {
+  POLAR_CHECKOUT_AUDIT_URL?: string;
+  POLAR_CHECKOUT_DASHBOARD_URL?: string;
+}
+
+export function getServiceCheckoutConfig(env: ServiceConfigEnv) {
+  return {
+    polarAuditCheckoutUrl: validatePolarCheckoutUrl(env.POLAR_CHECKOUT_AUDIT_URL),
+    polarDashboardCheckoutUrl: validatePolarCheckoutUrl(env.POLAR_CHECKOUT_DASHBOARD_URL),
+    supportedCurrencies: [...ALLOWED_CURRENCIES],
+  };
+}
+
+export function serviceConfig(request: Request, env: ServiceConfigEnv): Response {
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD, OPTIONS" } });
+  }
+  const body = request.method === "HEAD" ? null : JSON.stringify(getServiceCheckoutConfig(env), null, 2);
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 const offers = {
-  "billing-leakage-audit": { name: "ClearRenewal", price: 399 },
-  "excel-sales-dashboard": { name: "Excel Sales Dashboard", price: 299 },
+  "billing-leakage-audit": {
+    name: "ClearRenewal",
+    price: 399,
+    deliverable: "invoice-level workbook and remediation checklist",
+    turnaround: "48 hours",
+  },
+  "excel-sales-dashboard": {
+    name: "Excel Sales Dashboard",
+    price: 299,
+    deliverable: "verified Excel workbook",
+    turnaround: "24 hours",
+  },
 };
 export type Service = keyof typeof offers;
+
+function escAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 const byteLimit = 16 * 1024;
 async function readPayload(request: Request) {
@@ -40,10 +120,11 @@ function validText(value: unknown, max: number, multiline = false): value is str
 
 function validate(data: unknown) {
   if (!data || typeof data !== "object") return;
-  const { service, requestType = "free_scope_check", email, company = "", billingSystemOrSource = "", notes = "" } =
+  const { service, requestType = "free_scope_check", currency = "USD", email, company = "", billingSystemOrSource = "", notes = "" } =
     data as Record<string, unknown>;
   if (service !== "billing-leakage-audit" && service !== "excel-sales-dashboard") return;
   if (requestType !== "free_scope_check" && requestType !== "fixed_invoice") return;
+  if (typeof currency !== "string" || !(ALLOWED_CURRENCIES as readonly string[]).includes(currency)) return;
   if (!validText(email, 254)) return;
   const [local, domain, extra] = email.trim().split("@");
   if (!local || !domain?.includes(".") || extra !== undefined || local.length > 64) return;
@@ -51,7 +132,7 @@ function validate(data: unknown) {
   if (!domain.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return;
   if (!validText(company, 160) || !validText(billingSystemOrSource, 160) ||
       !validText(notes, 3000, true)) return;
-  return { service, requestType, email: email.trim(), company: company.trim(),
+  return { service, requestType, currency: currency as Currency, email: email.trim(), company: company.trim(),
     billingSystemOrSource: billingSystemOrSource.trim(), notes: notes.trim() } as const;
 }
 
@@ -97,12 +178,18 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const referenceId = "ref_" + Array.from(hash.slice(0, 8), b => b.toString(16).padStart(2, "0")).join("");
-  const { service, requestType, company, email, billingSystemOrSource, notes } = data;
+  const { service, requestType, currency, company, email, billingSystemOrSource, notes } = data;
   const offer = offers[service];
   const invoice = requestType === "fixed_invoice";
-  const subject = `${offer.name} — ${invoice ? "Fixed $" + offer.price + " B2B invoice" : "Free scope check"} — ${referenceId}`;
-  const summary = [subject, company && `Company: ${company}`, `Email: ${email}`,
-    billingSystemOrSource && `Source: ${billingSystemOrSource}`, notes && `Notes: ${notes}`].filter(Boolean).join("\r\n");
+  const subject = `${offer.name} — ${invoice ? `Fixed $${offer.price} B2B invoice (${currency})` : "Free scope check"} — ${referenceId}`;
+  const summary = [
+    subject,
+    company && `Company: ${company}`,
+    `Email: ${email}`,
+    `Invoice currency: ${currency}`,
+    billingSystemOrSource && `Source: ${billingSystemOrSource}`,
+    notes && `Notes: ${notes}`,
+  ].filter(Boolean).join("\r\n");
   const mailtoHref = `mailto:nitin@pistacks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
   const internal = request.headers.get("X-PiStack-Internal") === "1";
   let delivered = false;
@@ -142,27 +229,46 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
         message: `Intake email delivery failed for ${service} (${referenceId})` });
     }
   }
-  return Response.json({ ok: true, referenceId, delivered, nextSteps, mailtoHref });
+  return Response.json({ ok: true, referenceId, currency, delivered, nextSteps, mailtoHref });
 }
 
-export function renderIntake(service: Service) {
-  const { name, price } = offers[service];
+export function renderIntake(service: Service, polarCheckoutUrl: string | null = null) {
+  const { name, price, deliverable, turnaround } = offers[service];
+  const safePolarUrl = validatePolarCheckoutUrl(polarCheckoutUrl);
   const directEmail = (subject: string, body: string) =>
     `mailto:nitin@pistacks.com?subject=${encodeURIComponent(name + " — " + subject)}&amp;body=${encodeURIComponent(body)}`;
   const scopeHref = directEmail("Free scope check", "Please email me a redacted scope for review.");
   const invoiceHref = directEmail(`$${price} Wise B2B invoice`, "Please send me the invoice for the approved scope.");
+  const currencyOptions = ALLOWED_CURRENCIES.map(code => {
+    const label = code === "USD" ? `USD ($${price})` : code === "GBP" ? "GBP (£)" : "EUR (€)";
+    return `<label class="currency-pill"><input type="radio" name="currency" value="${code}"${code === "USD" ? " checked" : ""}><span>${label}</span></label>`;
+  }).join("");
+  const cardCheckoutHtml = safePolarUrl
+    ? `<div class="card-checkout-row">
+        <span>Prefer to pay by corporate card now?</span>
+        <a class="btn-primary" href="${escAttr(safePolarUrl)}" data-ops-stage="upgrade_click" data-ops-context="${service}:polar_checkout" rel="noopener noreferrer">Pay $${price} by card (Polar)</a>
+      </div>`
+    : "";
   return `
     <div class="intake">
       <form id="scope-intake" action="${intakePath}" method="post" aria-label="Service request" tabindex="-1">
         <input type="hidden" name="service" value="${service}">
         <input type="hidden" name="requestType" value="free_scope_check">
         <label hidden>Leave blank<input name="company_website" tabindex="-1" autocomplete="off"></label>
+        <div class="intake-modes wide" role="group" aria-label="Request type">
+          <button type="button" data-mode="free_scope_check" aria-pressed="true">Free scope check</button>
+          <button type="button" data-mode="fixed_invoice" aria-pressed="false" data-ops-stage="upgrade_click" data-ops-context="${service}:invoice_mode">Fixed $${price} Wise invoice</button>
+        </div>
         <p class="wide">Start with your work email. No files, login credentials or upfront payment are required.</p>
-        <p class="wide" data-scope-info>Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${price} Wise B2B invoice</strong> only after you approve the scope.</p>
-        <p class="wide" data-invoice-info hidden>Request the <strong>$${price} Wise B2B invoice</strong> only if you’ve already approved the scope.</p>
-        <label>Work email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        <p class="wide" data-scope-info>Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${price} Wise B2B invoice</strong> only after you approve the scope. Delivery of the ${deliverable} is within ${turnaround} of complete intake.</p>
+        <p class="wide" data-invoice-info hidden>Request the <strong>$${price} Wise B2B invoice</strong> (USD, GBP or EUR) if you’ve already approved the scope. Delivery is within ${turnaround} of complete intake.</p>
+        <label>Work email<input type="email" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
         <label>One-line note (optional)<input name="notes" maxlength="3000"
           placeholder="${service === "billing-leakage-audit" ? "We use Stripe" : "Sales by region in Excel"}"></label>
+        <fieldset class="currency-group wide">
+          <legend>Wise B2B invoice currency</legend>
+          <div class="currency-options">${currencyOptions}</div>
+        </fieldset>
         <button class="btn-signal wide" type="submit">Get my free scope</button>
         <span class="wide" role="alert"></span>
       </form>
@@ -178,13 +284,15 @@ export function renderIntake(service: Service) {
         </div>
         <span role="status"></span>
       </div>
+      ${cardCheckoutHtml}
       <a href="${scopeHref}" data-invoice-href="${invoiceHref}">Or email nitin@pistacks.com directly</a>
     </div>
     <script>
     (() => {
       const form = document.getElementById('scope-intake');
       const result = document.getElementById('intake-result');
-      const submit = form.querySelector('button');
+      const submit = form.querySelector('button[type="submit"]');
+      const modeButtons = Array.from(form.querySelectorAll('[data-mode]'));
       const direct = form.parentElement.querySelector('[data-invoice-href]');
       const scopeHref = direct.href;
       const error = form.querySelector('[role=alert]');
@@ -192,8 +300,38 @@ export function renderIntake(service: Service) {
       const [gmail, mail] = result.querySelectorAll('a');
       const [copy, edit] = result.querySelectorAll('button');
       const status = result.querySelector('[role=status]');
-      const buttonLabel = () => form.elements.requestType.value === 'fixed_invoice'
-        ? 'Request my Wise invoice' : 'Get my free scope';
+      const selectedCurrency = () => form.querySelector('input[name="currency"]:checked')?.value || 'USD';
+      const isInvoiceMode = () => form.elements.requestType.value === 'fixed_invoice';
+      const buttonLabel = () => isInvoiceMode()
+        ? 'Request my Wise invoice (' + selectedCurrency() + ')' : 'Get my free scope';
+      const syncDirectHref = () => {
+        if (!isInvoiceMode()) {
+          direct.href = scopeHref;
+          return;
+        }
+        const url = new URL(direct.dataset.invoiceHref);
+        url.searchParams.set('body', 'Please send me the invoice for the approved scope. Preferred currency: ' + selectedCurrency() + '.');
+        direct.href = url.href;
+      };
+      const setMode = (invoice) => {
+        form.elements.requestType.value = invoice ? 'fixed_invoice' : 'free_scope_check';
+        for (const btn of modeButtons) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.mode === form.elements.requestType.value));
+        }
+        form.querySelector('[data-scope-info]').hidden = invoice;
+        form.querySelector('[data-invoice-info]').hidden = !invoice;
+        syncDirectHref();
+        if (!submit.disabled) submit.textContent = buttonLabel();
+      };
+      for (const btn of modeButtons) {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode === 'fixed_invoice'));
+      }
+      form.addEventListener('change', event => {
+        if (event.target?.name === 'currency') {
+          syncDirectHref();
+          if (!submit.disabled) submit.textContent = buttonLabel();
+        }
+      });
       form.addEventListener('submit', async event => {
         event.preventDefault();
         if (submit.disabled) return;
@@ -248,12 +386,7 @@ export function renderIntake(service: Service) {
         event.preventDefault();
         result.hidden = true;
         form.hidden = false;
-        const invoice = link.dataset.selectRequest === 'invoice';
-        form.elements.requestType.value = invoice ? 'fixed_invoice' : 'free_scope_check';
-        form.querySelector('[data-scope-info]').hidden = invoice;
-        form.querySelector('[data-invoice-info]').hidden = !invoice;
-        direct.href = invoice ? direct.dataset.invoiceHref : scopeHref;
-        submit.textContent = buttonLabel();
+        setMode(link.dataset.selectRequest === 'invoice');
         if (location.hash !== link.hash) history.pushState(null, '', link.hash);
         form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         form.elements.email.focus({ preventScroll: true });
