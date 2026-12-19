@@ -74,7 +74,10 @@ describe("pistacks.com Worker Suite Hub", () => {
   });
 
   it("supports HEAD on hub pages, discovery, static assets and Atlassian docs", async () => {
-    const urls = ["/", "/health", "/mcp", "/.well-known/mcp.json", "/llms.txt", "/logo.png", "/sitemap.xml"]
+    const urls = [
+      "/", "/health", "/mcp", "/.well-known/mcp.json", "/.well-known/mcp/server-card.json",
+      "/llms.txt", "/logo.png", "/sitemap.xml",
+    ]
       .map((path) => `https://hub.pistacks.com${path}`);
     for (const app of ["clearmark", "cleartest", "clearbudget", "clearlabels"]) {
       for (const path of ["/", "/docs", "/eula", "/privacy"]) {
@@ -231,17 +234,28 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("100 free credits · $10 / 500 or $29 / 2,000 credits");
   });
 
-  it("serves /.well-known/mcp.json with CORS and all 9 Streamable HTTP server definitions", async () => {
+  it("serves /.well-known/mcp.json with CORS and all 18 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
-    const body = (await res.json()) as { publisher: { name: string }; servers: Array<{ endpoint: string; registryName: string }> };
+    expect(res.headers.has("set-cookie")).toBe(false);
+    const raw = await res.text();
+    expect(raw).not.toMatch(/cleardeal|cleardeduct/i);
+    const body = JSON.parse(raw) as {
+      publisher: { name: string };
+      serverCard: string;
+      servers: Array<{ id: string; endpoint: string; serverCard: string; registryName?: string; tools?: string[] }>;
+    };
     expect(body.publisher).toMatchObject({
       name: "PiStack",
       url: "https://hub.pistacks.com",
       support_email: "hello@pistacks.com",
       logo: "https://hub.pistacks.com/logo.png",
     });
+    expect(body.serverCard).toBe("https://hub.pistacks.com/.well-known/mcp/server-card.json");
+    expect(body.servers).toHaveLength(18);
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearsheet.pistacks.com/mcp",
       "https://clearinvoice.pistacks.com/mcp",
@@ -252,11 +266,70 @@ describe("pistacks.com Worker Suite Hub", () => {
       "https://cbam.pistacks.com/mcp",
       "https://dpp.pistacks.com/mcp",
       "https://dora.pistacks.com/mcp",
+      "https://clearpo.pistacks.com/mcp",
+      "https://clearlevel.pistacks.com/mcp",
+      "https://clearcatalog.pistacks.com/mcp",
+      "https://clearlease.pistacks.com/mcp",
+      "https://clearcosing.pistacks.com/mcp",
+      "https://clearfiduciary.pistacks.com/mcp",
+      "https://cleardraw.pistacks.com/mcp",
+      "https://prop65watch.pistacks.com/mcp",
+      "https://subguard.pistacks.com/mcp",
     ]);
-    expect(body.servers.map((s) => s.registryName)).toEqual(
+    for (const server of body.servers) {
+      const origin = new URL(server.endpoint).origin;
+      expect(server.serverCard).toBe(`${origin}/.well-known/mcp/server-card.json`);
+    }
+    expect(body.servers.slice(0, 9).map((s) => s.registryName)).toEqual(
       ["clearsheet-mcp", "clearinvoice-eu", "clearrecon", "agentready", "clearintake", "clearsync", "clearcbam", "cleardpp", "cleardora"]
         .map((name) => `io.github.nsangwan/${name}`)
     );
+    expect(body.servers.find((s) => s.id === "clearpo")?.tools).toEqual([
+      "reconcile_shipment", "apply_po_override", "draft_supplier_credit_claim",
+    ]);
+    expect(body.servers.find((s) => s.id === "subguard-ca")?.tools).toEqual([
+      "audit_ca_subcontractor_roster", "check_ca_cslb_license",
+    ]);
+  });
+
+  it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 18-server directory card", async () => {
+    const getRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json");
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(getRes.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(getRes.headers.get("access-control-allow-origin")).toBe("*");
+    expect(getRes.headers.has("set-cookie")).toBe(false);
+    const raw = await getRes.text();
+    expect(raw).not.toMatch(/cleardeal|cleardeduct/i);
+    const card = JSON.parse(raw) as {
+      serverInfo: { name: string; websiteUrl: string };
+      directory: boolean;
+      discovery: { serverCard: string; mcpManifest: string; llmsTxt: string };
+      serverCount: number;
+      servers: Array<{ endpoint: string; serverCard: string }>;
+    };
+    expect(card.serverInfo.name).toBe("pistack-hub");
+    expect(card.serverInfo.websiteUrl).toBe("https://hub.pistacks.com");
+    expect(card.directory).toBe(true);
+    expect(card.discovery).toEqual({
+      serverCard: "https://hub.pistacks.com/.well-known/mcp/server-card.json",
+      mcpManifest: "https://hub.pistacks.com/.well-known/mcp.json",
+      llmsTxt: "https://hub.pistacks.com/llms.txt",
+    });
+    expect(card.serverCount).toBe(18);
+    expect(card.servers).toHaveLength(18);
+    expect(card.servers.every((s) => s.serverCard.endsWith("/.well-known/mcp/server-card.json"))).toBe(true);
+
+    const headRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json", { method: "HEAD" });
+    expect(headRes.status).toBe(200);
+    expect(headRes.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(headRes.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(headRes.headers.get("access-control-allow-origin")).toBe("*");
+    expect(headRes.headers.has("set-cookie")).toBe(false);
+    expect(await headRes.text()).toBe("");
+
+    const postRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json", { method: "POST" });
+    expect(postRes.status).toBe(405);
   });
 
   it("renders /mcp, /security, /support, /privacy, and /terms pages with aria-current navigation", async () => {
@@ -289,10 +362,23 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llms.status).toBe(200);
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
+    expect(llmsText).toContain("MCP Server Card: https://hub.pistacks.com/.well-known/mcp/server-card.json");
+    expect(llmsText).toContain("Live Streamable HTTP MCP Servers (18)");
+    expect(llmsText).toContain("https://clearpo.pistacks.com/mcp");
+    expect(llmsText).toContain("https://clearlevel.pistacks.com/mcp");
+    expect(llmsText).toContain("https://clearcatalog.pistacks.com/mcp");
+    expect(llmsText).toContain("https://clearlease.pistacks.com/mcp");
+    expect(llmsText).toContain("https://clearcosing.pistacks.com/mcp");
+    expect(llmsText).toContain("https://clearfiduciary.pistacks.com/mcp");
+    expect(llmsText).toContain("https://cleardraw.pistacks.com/mcp");
+    expect(llmsText).toContain("https://prop65watch.pistacks.com/mcp");
+    expect(llmsText).toContain("https://subguard.pistacks.com/mcp");
+    expect(llmsText).toContain("https://subguard.pistacks.com/.well-known/mcp/server-card.json");
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
-    expect(llmsText).toContain("Product Directory (42)");
+    expect(llmsText).toContain("Product Directory (40)");
+    expect(llmsText).not.toMatch(/cleardeal|cleardeduct/i);
     expect(llmsText).toContain("https://prop65watch.pistacks.com");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
     expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");

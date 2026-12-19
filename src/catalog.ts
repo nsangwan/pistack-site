@@ -674,3 +674,148 @@ export const MCP_SERVERS = [
       "Run 30 checks on the EU DORA Register of Information and compile all 15 EBA Framework 4.0 templates into an xBRL-CSV ZIP.",
   },
 ] as const;
+
+export interface McpDiscoveryServer {
+  readonly id: string;
+  readonly registryName?: string;
+  readonly name: string;
+  readonly transport: "streamable-http";
+  readonly endpoint: string;
+  readonly discovery: string;
+  readonly serverCard: string;
+  readonly llmsTxt?: string;
+  readonly websiteUrl?: string;
+  readonly purpose: string;
+  readonly tools?: readonly string[];
+}
+
+const LEGACY_MCP_DISCOVERY_SERVERS: readonly McpDiscoveryServer[] = MCP_SERVERS.map((server) => {
+  const origin = new URL(server.endpoint).origin;
+  return {
+    ...server,
+    serverCard: `${origin}/.well-known/mcp/server-card.json`,
+    llmsTxt: `${origin}/llms.txt`,
+    websiteUrl: origin,
+  };
+});
+
+export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
+  ...LEGACY_MCP_DISCOVERY_SERVERS,
+  {
+    id: "clearpo",
+    name: "ClearPO — Shopify Supplier Invoice & Landed-Cost PO Reconciler",
+    transport: "streamable-http",
+    endpoint: "https://clearpo.pistacks.com/mcp",
+    discovery: "https://clearpo.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearpo.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearpo.pistacks.com/llms.txt",
+    websiteUrl: "https://clearpo.pistacks.com",
+    purpose:
+      "Deterministic 3-way reconciliation for Shopify purchase orders, supplier PDF/Excel/CSV invoices, and 3PL warehouse receipts across 8 currencies (USD, EUR, GBP, AUD, SGD, NZD, CAD, CHF). Flags price/quantity variances, allocates landed freight/duty costs per saleable unit, and drafts cited supplier credit claims.",
+    tools: ["reconcile_shipment", "apply_po_override", "draft_supplier_credit_claim"],
+  },
+  {
+    id: "clearlevel",
+    name: "ClearLevel — US GC Subcontractor Bid Leveling Sheet & Scope Auditor",
+    transport: "streamable-http",
+    endpoint: "https://clearlevel.pistacks.com/mcp",
+    discovery: "https://clearlevel.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearlevel.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearlevel.pistacks.com/llms.txt",
+    websiteUrl: "https://clearlevel.pistacks.com",
+    purpose:
+      "Deterministic US commercial GC subcontractor bid leveling sheet. Compares 2 to 5 subcontractor bids line by line, computes median or high plug numbers for missing scope, cites exclusion footnotes, drafts subcontractor RFIs, and exports formula-live Excel (.xlsx) matrices.",
+    tools: ["level_subcontractor_bids", "apply_bid_scope_override", "draft_subcontractor_rfi"],
+  },
+  {
+    id: "clearcatalog",
+    name: "ClearCatalog — Deterministic Shopify & Ecommerce Catalog Handover Auditor",
+    transport: "streamable-http",
+    endpoint: "https://clearcatalog.pistacks.com/mcp",
+    discovery: "https://clearcatalog.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearcatalog.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearcatalog.pistacks.com/llms.txt",
+    websiteUrl: "https://clearcatalog.pistacks.com",
+    purpose:
+      "Deterministic catalog migration handover and SKU auditor for Shopify, WooCommerce, Magento, and BigCommerce CSV exports. Detects missing variants, duplicate SKUs, silent size merges, price/inventory drift, image swaps, and safe 301 handle redirects.",
+    tools: ["compare_catalog_exports", "inspect_catalog_skus"],
+  },
+  {
+    id: "clearlease",
+    name: "ClearLease — Commercial Lease vs. Rent Roll Reconciliation Engine",
+    transport: "streamable-http",
+    endpoint: "https://clearlease.pistacks.com/mcp",
+    discovery: "https://clearlease.pistacks.com/.well-known/mcp.json",
+    serverCard: "https://clearlease.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearlease.pistacks.com/llms.txt",
+    websiteUrl: "https://clearlease.pistacks.com",
+    purpose:
+      "Deterministic commercial lease-to-rent-roll audit engine. Compares lease base rent, step schedules, annual percentage escalations, free-rent concessions, amendment precedence, and CPI clauses against billed rent rolls to pinpoint the first divergence month and dollar variance.",
+    tools: ["reconcile_lease_rent_roll", "apply_lease_audit_command"],
+  },
+  {
+    id: "clearcosing",
+    name: "ClearCosIng — EU CosIng Annex II–VI Supplier Revision Auditor",
+    transport: "streamable-http",
+    endpoint: "https://clearcosing.pistacks.com/mcp",
+    discovery: "https://clearcosing.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearcosing.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearcosing.pistacks.com/llms.txt",
+    websiteUrl: "https://clearcosing.pistacks.com",
+    purpose:
+      "Deterministic EU CosIng Annex II–VI substance lookup and supplier blend revision concentration auditor for cosmetic formulations (EU Regulation 1223/2009).",
+    tools: ["lookup_cosing_substance", "audit_supplier_revision"],
+  },
+  {
+    id: "clearfiduciary",
+    name: "ClearFiduciary — California Estate Cash Reconciliation & Probate §§1061–1062 Workbench",
+    transport: "streamable-http",
+    endpoint: "https://clearfiduciary.pistacks.com/mcp",
+    discovery: "https://clearfiduciary.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearfiduciary.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearfiduciary.pistacks.com/llms.txt",
+    websiteUrl: "https://clearfiduciary.pistacks.com",
+    purpose:
+      "Deterministic California decedent estate cash reconciliation (Probate Code §§1061–1062), continuity verification, and redaction leak scanning. Draft review only; excludes trusts, conservatorships, brokerage sales/reinvestments, in-kind distributions, legal or tax advice, and court certification.",
+    tools: ["list_sample_estate", "check_redaction_leaks", "reconcile_estate_cash_ledger"],
+  },
+  {
+    id: "cleardraw",
+    name: "ClearDraw — Pre-Draw AIA G702/G703 Reconciliation Workbench",
+    transport: "streamable-http",
+    endpoint: "https://cleardraw.pistacks.com/mcp",
+    discovery: "https://cleardraw.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://cleardraw.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://cleardraw.pistacks.com/llms.txt",
+    websiteUrl: "https://cleardraw.pistacks.com",
+    purpose:
+      "Deterministic pre-draw reconciliation engine for subcontractor AIA G702/G703 pay applications: contract authority & change orders, math controls, stored-materials lot inventory, cash timing, lien waiver variance, and grounded clarification drafts.",
+    tools: ["list_sample_draw", "reconcile_draw", "draft_clarification"],
+  },
+  {
+    id: "prop65-catalog-watch",
+    name: "Prop 65 Catalog Watch — 2028 Short-Form Warning & OAG 60-Day Notice MCP Server",
+    transport: "streamable-http",
+    endpoint: "https://prop65watch.pistacks.com/mcp",
+    discovery: "https://prop65watch.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://prop65watch.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://prop65watch.pistacks.com/llms.txt",
+    websiteUrl: "https://prop65watch.pistacks.com",
+    purpose:
+      "Inspect Shopify and e-commerce product pages for pre-2025 generic Prop 65 short-form warnings ahead of the Jan 1, 2028 27 CCR § 25602(b) deadline, classify warning syntax, and search California OAG 60-Day Notices.",
+    tools: ["classify_prop65_warning", "scan_storefront_prop65", "search_oag_prop65_notices"],
+  },
+  {
+    id: "subguard-ca",
+    name: "SubGuard CA — California CSLB Subcontractor Compliance & SB 1455 Auditor",
+    transport: "streamable-http",
+    endpoint: "https://subguard.pistacks.com/mcp",
+    discovery: "https://subguard.pistacks.com/.well-known/mcp.json",
+    serverCard: "https://subguard.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://subguard.pistacks.com/llms.txt",
+    websiteUrl: "https://subguard.pistacks.com",
+    purpose:
+      "Deterministic California CSLB subcontractor license, $25k bond, SB 1455 workers' comp exemption, SB 216 high-risk trade, and LLC $100k worker bond audit engine backed by the official 245,863-row CSLB Master License snapshot.",
+    tools: ["audit_ca_subcontractor_roster", "check_ca_cslb_license"],
+  },
+] as const;

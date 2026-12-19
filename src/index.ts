@@ -1,6 +1,6 @@
 import { configPath, getServiceCheckoutConfig, intakePath, renderIntake, serviceConfig, serviceIntake } from "./serviceIntake";
 import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec } from "./atlassian-docs";
-import { LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
+import { DISCOVERY_MCP_SERVERS, LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
 interface Env extends Omit<Cloudflare.Env, "CELLGRID_GATEWAY" | "HUB_ORIGIN"> {
@@ -42,8 +42,8 @@ function htmlResponse(html: string, status = 200): Response {
   });
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body, null, 2), {
+function jsonResponse(body: unknown, status = 200, headOnly = false): Response {
+  return new Response(headOnly ? null : JSON.stringify(body, null, 2), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
@@ -55,8 +55,13 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function textResponse(body: string, contentType = "text/plain; charset=utf-8", status = 200): Response {
-  return new Response(body, {
+function textResponse(
+  body: string,
+  contentType = "text/plain; charset=utf-8",
+  status = 200,
+  headOnly = false
+): Response {
+  return new Response(headOnly ? null : body, {
     status,
     headers: {
       "Content-Type": contentType,
@@ -1570,7 +1575,40 @@ function renderTermsPage(origin: string): string {
   });
 }
 
+const KILLED_LLMS_PRODUCT_SLUGS = new Set(["cleardeal", "cleardeduct"]);
+
+function renderHubServerCard(origin: string, supportEmail: string) {
+  return {
+    serverInfo: {
+      name: "pistack-hub",
+      title: "PiStack — Official MCP Server Directory & Deterministic B2B Workflow Hub",
+      version: "1.0.0",
+      description: `Canonical directory of ${DISCOVERY_MCP_SERVERS.length} live PiStack Streamable HTTP MCP servers for deterministic finance, tax, e-invoicing, construction, real estate, ecommerce, and EU/US regulatory verification.`,
+      websiteUrl: origin,
+    },
+    directory: true,
+    publisher: {
+      name: "PiStack",
+      url: origin,
+      support_email: supportEmail,
+      logo: `${origin}/logo.png`,
+    },
+    discovery: {
+      serverCard: `${origin}/.well-known/mcp/server-card.json`,
+      mcpManifest: `${origin}/.well-known/mcp.json`,
+      llmsTxt: `${origin}/llms.txt`,
+    },
+    authentication: {
+      type: "none",
+      documentation: `${origin}/llms.txt`,
+    },
+    serverCount: DISCOVERY_MCP_SERVERS.length,
+    servers: DISCOVERY_MCP_SERVERS,
+  };
+}
+
 function renderLlmsTxt(origin: string): string {
+  const activeProducts = PRODUCTS.filter((p) => !KILLED_LLMS_PRODUCT_SLUGS.has(p.slug));
   const lines = [
     "# PiStack — B2B AI-Compiled, Deterministically Verified Workflow Suite",
     "",
@@ -1578,6 +1616,7 @@ function renderLlmsTxt(origin: string): string {
     "",
     `Canonical Hub: ${origin}/`,
     `MCP Registry JSON: ${origin}/.well-known/mcp.json`,
+    `MCP Server Card: ${origin}/.well-known/mcp/server-card.json`,
     "Support: mailto:hello@pistacks.com",
     "",
     "## Done-For-You Implementations & Audits",
@@ -1586,14 +1625,21 @@ function renderLlmsTxt(origin: string): string {
     `- [ClearInvoice EU Setup](${INVOICE_SETUP}) — $329 / $649 / $1,089 (approx. €299 / €599 / €999). Invoice mapping, KoSIT 1.6.3 validation and veraPDF PDF/A-3b verification.`,
     `- [ClearRenewal Revenue-Leakage Audit](${origin}${RENEWAL_PATH}) — $399. Compare 1–5 redacted signed B2B order forms or MSAs with Stripe or Chargebee billing CSVs for missed CPI escalators, seat overages and expired promos.`,
     "",
-    `## Live Streamable HTTP MCP Servers (${MCP_SERVERS.length})`,
-    ...MCP_SERVERS.map((s) => `- [${s.name}](${s.endpoint}) (Official MCP Registry: ${s.registryName}): ${s.purpose}`),
+    `## Live Streamable HTTP MCP Servers (${DISCOVERY_MCP_SERVERS.length})`,
+    ...DISCOVERY_MCP_SERVERS.map((s) => {
+      const meta = [
+        ...(s.registryName ? [`Official MCP Registry: ${s.registryName}`] : []),
+        `Server Card: ${s.serverCard}`,
+        ...(s.tools && s.tools.length > 0 ? [`Tools: ${s.tools.join(", ")}`] : []),
+      ].join(" · ");
+      return `- [${s.name}](${s.endpoint}) (${meta}): ${s.purpose}`;
+    }),
     "",
     `## Free 1-Click Live Validators (${LIVE_VALIDATORS.length})`,
     ...LIVE_VALIDATORS.map((v) => `- [${v.product} — ${v.title}](${v.url}) (${v.badge}): ${v.description}`),
     "",
-    `## Product Directory (${PRODUCTS.length})`,
-    ...PRODUCTS.map(
+    `## Product Directory (${activeProducts.length})`,
+    ...activeProducts.map(
       (p) => `- [${p.name}](${p.primaryUrl}) (${p.railLabel} · ${p.status} · ${p.pricingSummary} · Profile: ${origin}/products/${p.slug}): ${p.summary} Verifier: ${p.verifierDetail}`
     ),
     "",
@@ -1861,16 +1907,34 @@ export default {
       if (url.pathname === "/mcp") {
         return htmlResponse(renderMcpPage(origin));
       }
+      if (url.pathname === "/.well-known/mcp/server-card.json") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return new Response("Method Not Allowed", {
+            status: 405,
+            headers: { Allow: "GET, HEAD, OPTIONS", "Cache-Control": "no-store", ...SECURITY_HEADERS },
+          });
+        }
+        return jsonResponse(
+          renderHubServerCard(origin, env.SUPPORT_EMAIL || "hello@pistacks.com"),
+          200,
+          request.method === "HEAD"
+        );
+      }
       if (url.pathname === "/.well-known/mcp.json" || url.pathname === "/mcp.json") {
-        return jsonResponse({
-          publisher: {
-            name: "PiStack",
-            url: origin,
-            support_email: env.SUPPORT_EMAIL || "hello@pistacks.com",
-            logo: `${origin}/logo.png`,
+        return jsonResponse(
+          {
+            publisher: {
+              name: "PiStack",
+              url: origin,
+              support_email: env.SUPPORT_EMAIL || "hello@pistacks.com",
+              logo: `${origin}/logo.png`,
+            },
+            serverCard: `${origin}/.well-known/mcp/server-card.json`,
+            servers: DISCOVERY_MCP_SERVERS,
           },
-          servers: MCP_SERVERS,
-        });
+          200,
+          request.method === "HEAD"
+        );
       }
       if (url.pathname === "/security") {
         return htmlResponse(renderSecurityPage(origin));
@@ -1885,7 +1949,7 @@ export default {
         return htmlResponse(renderTermsPage(origin));
       }
       if (url.pathname === "/llms.txt") {
-        return textResponse(renderLlmsTxt(origin));
+        return textResponse(renderLlmsTxt(origin), "text/plain; charset=utf-8", 200, request.method === "HEAD");
       }
       if (url.pathname === "/robots.txt") {
         return textResponse(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
