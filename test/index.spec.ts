@@ -290,6 +290,13 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(body.servers.find((s) => s.id === "subguard-ca")?.tools).toEqual([
       "audit_ca_subcontractor_roster", "check_ca_cslb_license",
     ]);
+
+    for (const path of ["/.well-known/mcp.json", "/mcp.json"]) {
+      const postRes = await SELF.fetch(`https://hub.pistacks.com${path}`, { method: "POST" });
+      expect(postRes.status, path).toBe(405);
+      expect(postRes.headers.get("allow")).toBe("GET, HEAD, OPTIONS");
+      expect(postRes.headers.get("cache-control")).toBe("no-store");
+    }
   });
 
   it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 18-server directory card", async () => {
@@ -330,6 +337,8 @@ describe("pistacks.com Worker Suite Hub", () => {
 
     const postRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json", { method: "POST" });
     expect(postRes.status).toBe(405);
+    expect(postRes.headers.get("allow")).toBe("GET, HEAD, OPTIONS");
+    expect(postRes.headers.get("cache-control")).toBe("no-store");
   });
 
   it("renders /mcp, /security, /support, /privacy, and /terms pages with aria-current navigation", async () => {
@@ -360,6 +369,26 @@ describe("pistacks.com Worker Suite Hub", () => {
   it("serves /llms.txt, /robots.txt, /sitemap.xml, and IndexNow verification key", async () => {
     const llms = await SELF.fetch("https://hub.pistacks.com/llms.txt");
     expect(llms.status).toBe(200);
+    expect(llms.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(llms.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(llms.headers.get("access-control-allow-origin")).toBe("*");
+    expect(llms.headers.get("access-control-allow-methods")).toBe("GET, HEAD, OPTIONS");
+    expect(llms.headers.has("set-cookie")).toBe(false);
+
+    const llmsHead = await SELF.fetch("https://hub.pistacks.com/llms.txt", { method: "HEAD" });
+    expect(llmsHead.status).toBe(200);
+    expect(llmsHead.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(llmsHead.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(llmsHead.headers.get("access-control-allow-origin")).toBe("*");
+    expect(llmsHead.headers.get("access-control-allow-methods")).toBe("GET, HEAD, OPTIONS");
+    expect(llmsHead.headers.has("set-cookie")).toBe(false);
+    expect(await llmsHead.text()).toBe("");
+
+    const llmsPost = await SELF.fetch("https://hub.pistacks.com/llms.txt", { method: "POST" });
+    expect(llmsPost.status).toBe(405);
+    expect(llmsPost.headers.get("allow")).toBe("GET, HEAD, OPTIONS");
+    expect(llmsPost.headers.get("cache-control")).toBe("no-store");
+
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
     expect(llmsText).toContain("MCP Server Card: https://hub.pistacks.com/.well-known/mcp/server-card.json");

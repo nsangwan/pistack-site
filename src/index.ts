@@ -59,13 +59,26 @@ function textResponse(
   body: string,
   contentType = "text/plain; charset=utf-8",
   status = 200,
-  headOnly = false
+  headOnly = false,
+  extraHeaders?: Record<string, string>
 ): Response {
   return new Response(headOnly ? null : body, {
     status,
     headers: {
       "Content-Type": contentType,
       "Cache-Control": "public, max-age=300",
+      ...SECURITY_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+function methodNotAllowedResponse(): Response {
+  return new Response("Method Not Allowed", {
+    status: 405,
+    headers: {
+      Allow: "GET, HEAD, OPTIONS",
+      "Cache-Control": "no-store",
       ...SECURITY_HEADERS,
     },
   });
@@ -1909,10 +1922,7 @@ export default {
       }
       if (url.pathname === "/.well-known/mcp/server-card.json") {
         if (request.method !== "GET" && request.method !== "HEAD") {
-          return new Response("Method Not Allowed", {
-            status: 405,
-            headers: { Allow: "GET, HEAD, OPTIONS", "Cache-Control": "no-store", ...SECURITY_HEADERS },
-          });
+          return methodNotAllowedResponse();
         }
         return jsonResponse(
           renderHubServerCard(origin, env.SUPPORT_EMAIL || "hello@pistacks.com"),
@@ -1921,6 +1931,9 @@ export default {
         );
       }
       if (url.pathname === "/.well-known/mcp.json" || url.pathname === "/mcp.json") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return methodNotAllowedResponse();
+        }
         return jsonResponse(
           {
             publisher: {
@@ -1949,7 +1962,13 @@ export default {
         return htmlResponse(renderTermsPage(origin));
       }
       if (url.pathname === "/llms.txt") {
-        return textResponse(renderLlmsTxt(origin), "text/plain; charset=utf-8", 200, request.method === "HEAD");
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return methodNotAllowedResponse();
+        }
+        return textResponse(renderLlmsTxt(origin), "text/plain; charset=utf-8", 200, request.method === "HEAD", {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        });
       }
       if (url.pathname === "/robots.txt") {
         return textResponse(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
