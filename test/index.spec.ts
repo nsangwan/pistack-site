@@ -8,10 +8,13 @@ describe("pistacks.com Worker Suite Hub", () => {
     const html = await (await SELF.fetch("https://hub.pistacks.com/")).text();
     expect(html.split('id="services"')[1].split("</section>")[0]).not.toMatch(/polar/i);
     const software = PRODUCTS.filter(p => p.checkoutUrl?.startsWith("https://buy.polar.sh/"));
-    expect(software).toHaveLength(7);
+    expect(software).toHaveLength(10);
     for (const product of software) {
       expect(html).toContain(`href="${product.checkoutUrl}" data-ops-stage="upgrade_click" data-ops-context="pro:${product.slug}"`);
     }
+    expect(html).toContain('href="https://buy.polar.sh/polar_cl_Gz7KtX0d4SmhRht7dndfGVIDMQwPQlkYD3ppU4YFR2G" data-ops-stage="upgrade_click" data-ops-context="pro:clearcatalog">Buy Solo ($149)</a>');
+    expect(html).toContain('href="https://buy.polar.sh/polar_cl_dRyb1SPpmFU9udV9qbGIH2gixuHSdtkX9Ox5d0iVmGM" data-ops-stage="upgrade_click" data-ops-context="pro:cleardeduct">Subscribe ($49/mo)</a>');
+    expect(html).toContain('href="https://buy.polar.sh/polar_cl_NnpQJi8twMGRFuVQgc00G8zj0XcMu16e5Aiys11Saxo" data-ops-stage="upgrade_click" data-ops-context="pro:cleardora">Subscribe (ClearDORA Pro $149/mo)</a>');
   });
 
   it.each([
@@ -131,7 +134,9 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
     expect(html).toContain("Submitted to monday.com Marketplace");
-    expect(html).toContain("All Utilities (41)");
+    expect(html).toContain("All Utilities (42)");
+    expect(html).toContain("Prop 65 Watch");
+    expect(html).toContain("https://prop65watch.pistacks.com");
     expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
@@ -287,7 +292,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
-    expect(llmsText).toContain("Product Directory (41)");
+    expect(llmsText).toContain("Product Directory (42)");
+    expect(llmsText).toContain("https://prop65watch.pistacks.com");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
     expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
     expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
@@ -306,7 +312,8 @@ describe("pistacks.com Worker Suite Hub", () => {
 
     expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/cleardora</loc>");
     expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/clearsheet-mcp</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/hub\.pistacks\.com\/products\/[^<]+/g)).size).toBe(41);
+    expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/prop65watch</loc>");
+    expect(new Set(sitemapText.match(/<loc>https:\/\/hub\.pistacks\.com\/products\/[^<]+/g)).size).toBe(42);
 
     const keyRes = await SELF.fetch("https://hub.pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -336,7 +343,8 @@ describe("pistacks.com Worker Suite Hub", () => {
       endpoint: "https://clearsheet.pistacks.com/mcp",
       tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
     }));
-    expect(json.count).toBe(41);
+    expect(json.count).toBe(42);
+    expect(json.products.some((p) => p.slug === "prop65watch")).toBe(true);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.pistacks.com/mcp")).toBe(true);
     expect(json.mcp_servers).toHaveLength(9);
   });

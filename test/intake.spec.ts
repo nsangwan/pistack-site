@@ -155,11 +155,24 @@ it.each([endpoint, endpoint.replace("pistacks.com", "hub.pistacks.com")])(
 
 it("links live workbenches from home and their product pages", async () => {
   const home = await (await SELF.fetch("https://hub.pistacks.com/")).text();
-  for (const name of [
-    "ClearDeduct", "ClearDeal", "ClearFiduciary", "ClearCosIng", "ClearPO", "ClearLevel",
-    "ClearLease", "ClearCatalog", "ClearRoof", "ClearBid", "ClearDraw", "ClearEPR", "ClearSPA",
-  ]) {
-    const slug = name.toLowerCase();
+  const polarWorkbenches = new Set(["cleardeduct", "clearcatalog"]);
+  const entries: Array<[string, string]> = [
+    ["ClearDeduct", "cleardeduct"],
+    ["ClearDeal", "cleardeal"],
+    ["ClearFiduciary", "clearfiduciary"],
+    ["ClearCosIng", "clearcosing"],
+    ["ClearPO", "clearpo"],
+    ["ClearLevel", "clearlevel"],
+    ["ClearLease", "clearlease"],
+    ["ClearCatalog", "clearcatalog"],
+    ["ClearRoof", "clearroof"],
+    ["ClearBid", "clearbid"],
+    ["ClearDraw", "cleardraw"],
+    ["ClearEPR", "clearepr"],
+    ["ClearSPA", "clearspa"],
+    ["Prop 65 Watch", "prop65watch"],
+  ];
+  for (const [name, slug] of entries) {
     const href = `href="https://${slug}.pistacks.com"`;
     expect(home).toContain(href);
     expect(home).toContain(`href="/products/${slug}"`);
@@ -168,7 +181,11 @@ it("links live workbenches from home and their product pages", async () => {
     const html = await product.text();
     expect(html).toContain(`<h1>${name}</h1>`);
     expect(html).toContain(href);
-    expect(html).not.toMatch(/polar\.sh/i);
+    if (polarWorkbenches.has(slug)) {
+      expect(html).toMatch(/https:\/\/buy\.polar\.sh\/polar_cl_/);
+    } else {
+      expect(html).not.toMatch(/polar\.sh/i);
+    }
   }
 });
 

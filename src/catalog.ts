@@ -113,16 +113,27 @@ function privateApifyActor(
   };
 }
 
-function workbench(name: string, summary: string, verifierDetail: string,
-  pricingSummary: string): ProductEntry {
-  const slug = name.toLowerCase();
+function workbench(
+  name: string,
+  summary: string,
+  verifierDetail: string,
+  pricingSummary: string,
+  extra?: Partial<Pick<ProductEntry, "slug" | "primaryUrl" | "checkoutUrl" | "checkoutLabel">>
+): ProductEntry {
+  const slug = extra?.slug ?? name.toLowerCase();
   return {
-    slug, name, summary, verifierDetail, pricingSummary,
+    slug,
+    name,
+    summary,
+    verifierDetail,
+    pricingSummary,
     rail: "workbenches",
     railLabel: "Conversational Verified Workbenches",
     status: "Live · Web",
-    primaryUrl: `https://${slug}.pistacks.com`,
+    primaryUrl: extra?.primaryUrl ?? `https://${slug}.pistacks.com`,
     actionLabel: `Open ${name}`,
+    ...(extra?.checkoutUrl ? { checkoutUrl: extra.checkoutUrl } : {}),
+    ...(extra?.checkoutLabel ? { checkoutLabel: extra.checkoutLabel } : {}),
   };
 }
 
@@ -130,7 +141,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
   workbench("ClearDeduct",
     "Compare UNFI Natural and KeHE wholesale payments with your CPG invoices.",
     "Review deductions and short payments to decide which differences to dispute.",
-    "$12/batch pay as you go · $49/mo · $129/mo"),
+    "$12/batch pay as you go · $49/mo · $129/mo",
+    {
+      checkoutUrl: "https://buy.polar.sh/polar_cl_dRyb1SPpmFU9udV9qbGIH2gixuHSdtkX9Ox5d0iVmGM",
+      checkoutLabel: "Subscribe ($49/mo)",
+    }),
   workbench("ClearDeal",
     "Model debt service coverage (DSCR) for an SBA 7(a) loan on a small business acquisition.",
     "Test financing assumptions and compare reported cash flow with bank records for proof of cash.",
@@ -158,7 +173,11 @@ export const PRODUCTS: readonly ProductEntry[] = [
   workbench("ClearCatalog",
     "Compare Shopify catalog versions during a store handover.",
     "Review changed entries and prepare an import-ready repair CSV for the store owner.",
-    "Lifetime license · $149 Solo / $249 Agency"),
+    "Lifetime license · $149 Solo / $249 Agency",
+    {
+      checkoutUrl: "https://buy.polar.sh/polar_cl_Gz7KtX0d4SmhRht7dndfGVIDMQwPQlkYD3ppU4YFR2G",
+      checkoutLabel: "Buy Solo ($149)",
+    }),
   workbench("ClearBid",
     "Check distributor invoices against quoted prices across multiple US restaurant locations.",
     "Compare pack sizes and flag overcharges or missing credits before paying.",
@@ -179,6 +198,14 @@ export const PRODUCTS: readonly ProductEntry[] = [
     "Check whether suppliers credited your electrical distribution business for each ship and debit claim under a special pricing agreement (SPA).",
     "Match claims to EDI 849 responses and credit memos to spot approved amounts you’re still owed.",
     "$149/month Solo · $299/month Team · Wise B2B invoice"),
+  workbench("Prop 65 Watch",
+    "Audit Shopify product pages for California Prop 65 2028 short-form warning syntax and browse recent OAG 60-day notices.",
+    "Captures deterministic DOM observations, flags missing or legacy short-form warnings, and exports CSV/JSON audit trails.",
+    "$79/mo Brand · $790/yr Annual · $249/mo Agency · Wise B2B invoice",
+    {
+      slug: "prop65watch",
+      primaryUrl: "https://prop65watch.pistacks.com",
+    }),
   {
     slug: "clearsheet-mcp",
     name: "ClearSheet MCP",
@@ -544,6 +571,7 @@ export const PRODUCTS: readonly ProductEntry[] = [
     status: "Live · Web + MCP",
     primaryUrl: "https://dora.pistacks.com",
     actionLabel: "Open DORA Register Compiler",
+    checkoutUrl: "https://buy.polar.sh/polar_cl_NnpQJi8twMGRFuVQgc00G8zj0XcMu16e5Aiys11Saxo",
     mcpUrl: "https://dora.pistacks.com/mcp",
     pricingSummary: "ClearDORA Pro $149/mo",
     summary:
