@@ -818,4 +818,32 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
       "Deterministic California CSLB subcontractor license, $25k bond, SB 1455 workers' comp exemption, SB 216 high-risk trade, and LLC $100k worker bond audit engine backed by the official 245,863-row CSLB Master License snapshot.",
     tools: ["audit_ca_subcontractor_roster", "check_ca_cslb_license"],
   },
+  {
+    id: "clearepr",
+    registryName: "com.pistacks.clearepr/clearepr",
+    name: "ClearEPR — UK Packaging EPR RAM v1.1 & Supplier Evidence Workbench",
+    transport: "streamable-http",
+    endpoint: "https://clearepr.pistacks.com/mcp",
+    discovery: "https://clearepr.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearepr.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearepr.pistacks.com/llms.txt",
+    websiteUrl: "https://clearepr.pistacks.com",
+    purpose:
+      "Deterministic UK packaging EPR (pEPR) RAM v1.1 reconciliation, supplier certificate evidence gap auditing, modulated fee savings estimates, RPD CSV export, and supplier follow-up drafts.",
+    tools: ["sample", "reconcile", "action"],
+  },
+  {
+    id: "clearspa",
+    registryName: "com.pistacks.clearspa/clearspa",
+    name: "ClearSPA — Distributor SPA Rebate & EDI 849 Variance Auditor",
+    transport: "streamable-http",
+    endpoint: "https://clearspa.pistacks.com/mcp",
+    discovery: "https://clearspa.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearspa.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearspa.pistacks.com/llms.txt",
+    websiteUrl: "https://clearspa.pistacks.com",
+    purpose:
+      "Deterministic Special Pricing Agreement (SPA) rebate reconciliation for electrical and industrial distributors. Matches submitted claims CSVs against manufacturer EDI 849 or CSV responses and credit memos in integer cents, flagging short pays, expired SPAs, duplicates, and unapplied credits.",
+    tools: ["list_sample_spa", "reconcile_spa"],
+  },
 ] as const;
