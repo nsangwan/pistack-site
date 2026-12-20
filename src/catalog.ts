@@ -141,10 +141,10 @@ export const PRODUCTS: readonly ProductEntry[] = [
   workbench("ClearDeduct",
     "Compare UNFI Natural and KeHE wholesale payments with your CPG invoices.",
     "Review deductions and short payments to decide which differences to dispute.",
-    "$12/batch pay as you go · $49/mo · $129/mo",
+    "$12/batch · $29/mo",
     {
-      checkoutUrl: "https://buy.polar.sh/polar_cl_dRyb1SPpmFU9udV9qbGIH2gixuHSdtkX9Ox5d0iVmGM",
-      checkoutLabel: "Subscribe ($49/mo)",
+      checkoutUrl: "https://buy.polar.sh/polar_cl_ITL1AF07zEtGfyzGfBmYHC19pYk0b07hqV0WS0MdoJM",
+      checkoutLabel: "Buy one batch ($12)",
     }),
   workbench("ClearDeal",
     "Model debt service coverage (DSCR) for an SBA 7(a) loan on a small business acquisition.",
@@ -714,6 +714,19 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
     purpose:
       "Deterministic 3-way reconciliation for Shopify purchase orders, supplier PDF/Excel/CSV invoices, and 3PL warehouse receipts across 8 currencies (USD, EUR, GBP, AUD, SGD, NZD, CAD, CHF). Flags price/quantity variances, allocates landed freight/duty costs per saleable unit, and drafts cited supplier credit claims.",
     tools: ["reconcile_shipment", "apply_po_override", "draft_supplier_credit_claim"],
+  },
+  {
+    id: "cleardeduct",
+    registryName: "com.pistacks.cleardeduct/cleardeduct",
+    name: "ClearDeduct — UNFI & KeHE deduction review",
+    transport: "streamable-http",
+    endpoint: "https://cleardeduct.pistacks.com/mcp",
+    discovery: "https://cleardeduct.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://cleardeduct.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://cleardeduct.pistacks.com/llms.txt",
+    websiteUrl: "https://cleardeduct.pistacks.com",
+    purpose: "Check UNFI and KeHE deductions, draft dispute packets and track credits. One free batch, then $12/batch or $29/mo.",
+    tools: ["verify_batch", "workbench_tool", "draft_action_artifact", "export_csv"],
   },
   {
     id: "clearlevel",

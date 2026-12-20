@@ -1588,7 +1588,7 @@ function renderTermsPage(origin: string): string {
   });
 }
 
-const KILLED_LLMS_PRODUCT_SLUGS = new Set(["cleardeal", "cleardeduct"]);
+const KILLED_LLMS_PRODUCT_SLUGS = new Set(["cleardeal"]);
 
 function renderHubServerCard(origin: string, supportEmail: string) {
   return {
