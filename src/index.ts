@@ -1534,7 +1534,7 @@ function renderPrivacyPage(origin: string): string {
     <p>PiStack processes the business workflow inputs you explicitly submit for compilation, validation, or reconciliation (such as invoice JSON/XML payloads, accounting statement rows, document verification uploads, or plain-English board rules) plus minimal account/entitlement identifiers (workspace ID, billing email, and monthly quota counters).</p>
     <p>When you submit a service request, we email your company, email address, request details, notes and reference ID to Nitin Sangwan so he can respond. Redact sensitive details before sending notes or attachments.</p>
     <h2>What stays in your browser</h2>
-    <p>ClearLease and ClearDeal mask personal identifiers (PII) in your browser before submission. Check for identifiers that automatic masking may miss.</p>
+    <p>ClearDeal sends original PDFs to OpenAI for extraction with storage disabled. For spreadsheets, ClearLease and ClearDeal mask personal identifiers (PII) in your browser before submission. Check for identifiers that automatic masking may miss.</p>
     <p>For ClearFiduciary, export PDF pages as PNG or JPEG images. Redact sensitive identifiers on each page in your browser and review the images before sending them for extraction. The original PDF stays on your device.</p>
     <p>ClearFiduciary also offers a zero-upload local CSV mode. You can reconcile statements and ledgers in your browser without sending the data to PiStack or an AI provider.</p>
     <h2>Optional AI extraction and co-pilot features</h2>
@@ -1588,7 +1588,7 @@ function renderTermsPage(origin: string): string {
   });
 }
 
-const KILLED_LLMS_PRODUCT_SLUGS = new Set(["cleardeal"]);
+
 
 function renderHubServerCard(origin: string, supportEmail: string) {
   return {
@@ -1621,7 +1621,7 @@ function renderHubServerCard(origin: string, supportEmail: string) {
 }
 
 function renderLlmsTxt(origin: string): string {
-  const activeProducts = PRODUCTS.filter((p) => !KILLED_LLMS_PRODUCT_SLUGS.has(p.slug));
+  const activeProducts = PRODUCTS;
   const lines = [
     "# PiStack — B2B AI-Compiled, Deterministically Verified Workflow Suite",
     "",
