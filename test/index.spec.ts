@@ -97,8 +97,8 @@ describe("pistacks.com Worker Suite Hub", () => {
     const html = await res.text();
     for (const value of [
       "ClearDORA", "$149/mo", "30-rule", "ITS (EU) 2024/2956", "EBA Framework 4.0",
-      "15-template xBRL-CSV ZIP", "/supplier/:token", "NCA hubs", 'href="https://dora.pistacks.com"',
-      "https://dora.pistacks.com/dora-xbrl-csv-validator", "https://dora.pistacks.com/mcp",
+      "15-template xBRL-CSV ZIP", "/supplier/:token", "NCA hubs", 'href="https://cleardora.pistacks.com"',
+      "https://cleardora.pistacks.com/dora-xbrl-csv-validator", "https://cleardora.pistacks.com/mcp",
     ]) expect(html).toContain(value);
   });
 
@@ -131,7 +131,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("ClearCBAM");
     expect(html).toContain("ClearDPP");
     expect(html).toContain("ClearDPP Pro $99/mo");
-    expect(html).toContain("https://dpp.pistacks.com/pricing");
+    expect(html).toContain("https://cleardpp.pistacks.com/pricing");
     expect(html).toContain("AgentReady");
     expect(html).toContain("AgentReady Pro $99/mo");
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
@@ -143,11 +143,11 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("ClearDORA Pro $149/mo");
     expect(html).toContain("Run a Free Live Validator in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
-    expect(html).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
-    expect(html).toContain("https://cbam.pistacks.com/cn-7318-fasteners-cbam-calculator");
+    expect(html).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
+    expect(html).toContain("https://clearcbam.pistacks.com/cn-7318-fasteners-cbam-calculator");
     expect(html).toContain("https://agentready.pistacks.com/leaderboard");
     expect(html).toContain("https://clearrecon.pistacks.com/tally-vendor-reconciliation");
-    expect(html).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
+    expect(html).toContain("https://cleardora.pistacks.com/dora-xbrl-csv-validator");
     expect(html.match(/class="validator-card"/g)).toHaveLength(7);
     expect(html).toContain('data-ops-stage="real_run"');
     expect(html).toContain('data-ops-stage="upgrade_click"');
@@ -272,9 +272,9 @@ describe("pistacks.com Worker Suite Hub", () => {
       "https://agentready.pistacks.com/mcp",
       "https://clearintake.pistacks.com/mcp",
       "https://clearsync.pistacks.com/mcp",
-      "https://cbam.pistacks.com/mcp",
-      "https://dpp.pistacks.com/mcp",
-      "https://dora.pistacks.com/mcp",
+      "https://clearcbam.pistacks.com/mcp",
+      "https://cleardpp.pistacks.com/mcp",
+      "https://cleardora.pistacks.com/mcp",
       "https://clearpo.pistacks.com/mcp",
       "https://cleardeduct.pistacks.com/mcp",
       "https://clearlevel.pistacks.com/mcp",
@@ -428,10 +428,10 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain("hello@pistacks.com");
       expect(html).toContain(`href="https://hub.pistacks.com${path}"`);
       if (path === "/mcp") {
-        expect(html).toContain("https://dpp.pistacks.com/mcp");
-        expect(html).toContain("https://cbam.pistacks.com/mcp");
+        expect(html).toContain("https://cleardpp.pistacks.com/mcp");
+        expect(html).toContain("https://clearcbam.pistacks.com/mcp");
         expect(html).toContain("io.github.nsangwan/cleardora");
-        expect(html).toContain("https://dora.pistacks.com/mcp");
+        expect(html).toContain("https://cleardora.pistacks.com/mcp");
         expect(html).toContain("io.github.nsangwan/clearsheet-mcp");
         expect(html).toContain("9 deterministic verification");
       }
@@ -442,6 +442,24 @@ describe("pistacks.com Worker Suite Hub", () => {
         expect(html).toContain("AI-Metered &amp; Public-Data Usage Caps");
         expect(html).toContain("Wise Business");
       }
+    }
+  });
+
+  it("publishes current workbench prices and live product links in the LLM directory", async () => {
+    const lines = (await (await SELF.fetch("https://hub.pistacks.com/llms.txt")).text()).split("\n");
+    for (const [name, host, price] of [
+      ["ClearDeal", "cleardeal", "$19/deal"],
+      ["ClearDeduct", "cleardeduct", "$12/batch · $29/mo"],
+      ["ClearDraw", "cleardraw", "$149/month for up to 12 draws"],
+      ["ClearFiduciary", "clearfiduciary", "$29/file"],
+      ["ClearRoof", "clearroof", "$19 homeowner · $49/mo PM"],
+      ["ClearInvoice EU", "clearinvoice", "Free 25/mo · Pro $49/mo"],
+      ["ClearBid", "clearbid", "$29 Single-Kitchen Audit Pack · $49/mo Starter · $119/mo Firm"],
+      ["ClearPO", "clearpo", "$19 5-Shipment Pack · $29/mo Ops · $79/mo Agency"],
+      ["ClearLevel", "clearlevel", "$29 Single · $79 3-Pack · $49/mo Solo · $149/mo Team"],
+    ]) {
+      const entry = lines.find(line => line.startsWith(`- [${name}](https://${host}.pistacks.com`));
+      expect(entry).toContain(price);
     }
   });
 
@@ -509,9 +527,9 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("cleardeduct.pistacks.com/mcp");
     expect(llmsText).toContain("https://prop65watch.pistacks.com");
     expect(llmsText).toContain("io.github.nsangwan/cleardora");
-    expect(llmsText).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
-    expect(llmsText).toContain("https://dpp.pistacks.com/mcp");
-    expect(llmsText).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
+    expect(llmsText).toContain("https://cleardora.pistacks.com/dora-xbrl-csv-validator");
+    expect(llmsText).toContain("https://cleardpp.pistacks.com/mcp");
+    expect(llmsText).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
 
     const robots = await SELF.fetch("https://hub.pistacks.com/robots.txt");
     expect(robots.status).toBe(200);
@@ -559,7 +577,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     }));
     expect(json.count).toBe(42);
     expect(json.products.some((p) => p.slug === "prop65watch")).toBe(true);
-    expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://dpp.pistacks.com/mcp")).toBe(true);
+    expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://cleardpp.pistacks.com/mcp")).toBe(true);
     expect(json.mcp_servers).toHaveLength(9);
   });
 
@@ -570,9 +588,9 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("ClearDPP");
     expect(html).toContain("2023/1542");
     expect(html).toContain("26-rule deterministic verifier");
-    expect(html).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
-    expect(html).toContain("https://dpp.pistacks.com/mcp");
-    expect(html).toContain("https://dpp.pistacks.com/pricing");
+    expect(html).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
+    expect(html).toContain("https://cleardpp.pistacks.com/mcp");
+    expect(html).toContain("https://cleardpp.pistacks.com/pricing");
     expect(html).toContain("SoftwareApplication");
 
     const missing = await SELF.fetch("https://hub.pistacks.com/products/does-not-exist");
@@ -597,11 +615,11 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain('href="https://hub.pistacks.com/">');
       expect(html).toContain('href="https://hub.pistacks.com/mcp">');
       expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
-      expect(html).toContain("https://dpp.pistacks.com/eu-battery-passport-qr-checker");
-      expect(html).toContain("https://cbam.pistacks.com/cn-7318-fasteners-cbam-calculator");
+      expect(html).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
+      expect(html).toContain("https://clearcbam.pistacks.com/cn-7318-fasteners-cbam-calculator");
       expect(html).toContain("https://agentready.pistacks.com/leaderboard");
       expect(html).toContain("https://clearrecon.pistacks.com/tally-vendor-reconciliation");
-      expect(html).toContain("https://dora.pistacks.com/dora-xbrl-csv-validator");
+      expect(html).toContain("https://cleardora.pistacks.com/dora-xbrl-csv-validator");
       expect(html.match(/class="validator-card"/g)).toHaveLength(7);
       expect(html).toContain('data-ops-stage="real_run"');
 
@@ -669,7 +687,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     }
 
     const validatorAnchor = makeAnchor({
-      href: "https://dpp.pistacks.com/eu-battery-passport-qr-checker",
+      href: "https://cleardpp.pistacks.com/eu-battery-passport-qr-checker",
       "data-ops-stage": "real_run",
       "data-ops-context": "atlassian-docs:validator:cleardpp",
     });
@@ -697,7 +715,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(valEvent.stopImmediatePropagation).not.toHaveBeenCalled();
 
     const upgradeAnchor = makeAnchor({
-      href: "https://dpp.pistacks.com/pricing",
+      href: "https://cleardpp.pistacks.com/pricing",
       "data-ops-stage": "upgrade_click",
       "data-ops-context": "pro:cleardpp",
     });
