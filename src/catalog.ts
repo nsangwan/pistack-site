@@ -703,6 +703,7 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
   ...LEGACY_MCP_DISCOVERY_SERVERS,
   {
     id: "clearpo",
+    registryName: "com.pistacks.clearpo/clearpo",
     name: "ClearPO — Shopify Supplier Invoice & Landed-Cost PO Reconciler",
     transport: "streamable-http",
     endpoint: "https://clearpo.pistacks.com/mcp",
@@ -716,6 +717,7 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
   },
   {
     id: "clearlevel",
+    registryName: "com.pistacks.clearlevel/clearlevel",
     name: "ClearLevel — US GC Subcontractor Bid Leveling Sheet & Scope Auditor",
     transport: "streamable-http",
     endpoint: "https://clearlevel.pistacks.com/mcp",
@@ -755,6 +757,7 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
   },
   {
     id: "clearcosing",
+    registryName: "com.pistacks.clearcosing/clearcosing",
     name: "ClearCosIng — EU CosIng Annex II–VI Supplier Revision Auditor",
     transport: "streamable-http",
     endpoint: "https://clearcosing.pistacks.com/mcp",
@@ -794,6 +797,7 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
   },
   {
     id: "prop65-catalog-watch",
+    registryName: "com.pistacks.prop65watch/prop65-watch",
     name: "Prop 65 Catalog Watch — 2028 Short-Form Warning & OAG 60-Day Notice MCP Server",
     transport: "streamable-http",
     endpoint: "https://prop65watch.pistacks.com/mcp",
@@ -807,6 +811,7 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
   },
   {
     id: "subguard-ca",
+    registryName: "com.pistacks.subguard/subguard-ca",
     name: "SubGuard CA — California CSLB Subcontractor Compliance & SB 1455 Auditor",
     transport: "streamable-http",
     endpoint: "https://subguard.pistacks.com/mcp",
@@ -845,5 +850,33 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
     purpose:
       "Deterministic Special Pricing Agreement (SPA) rebate reconciliation for electrical and industrial distributors. Matches submitted claims CSVs against manufacturer EDI 849 or CSV responses and credit memos in integer cents, flagging short pays, expired SPAs, duplicates, and unapplied credits.",
     tools: ["list_sample_spa", "reconcile_spa"],
+  },
+  {
+    id: "clearcast-monday",
+    registryName: "io.github.nsangwan/clearcast-monday",
+    name: "ClearCast for monday.com — Cross-Board Formula Compiler & AST Verifier",
+    transport: "streamable-http",
+    endpoint: "https://clearcast.pistacks.com/mcp",
+    discovery: "https://clearcast.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://clearcast.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearcast.pistacks.com/llms.txt",
+    websiteUrl: "https://clearcast.pistacks.com",
+    purpose:
+      "Deterministic monday.com formula compiler, static AST verifier, and 10-item dry-run diff MCP server. Compiles plain-English subitem rollups, multi-currency FX rules, and business-day SLA calculations into zero-eval ASTs with monday.com GraphQL mutation previews.",
+    tools: ["compile_monday_formula", "list_formula_templates"],
+  },
+  {
+    id: "clearapprove-monday",
+    registryName: "io.github.nsangwan/clearapprove-monday",
+    name: "ClearApprove for monday.com — Approval Routing AST Compiler & Evaluator",
+    transport: "streamable-http",
+    endpoint: "https://clearapprove.pistacks.com/mcp",
+    discovery: "https://clearapprove.pistacks.com/.well-known/mcp.json",
+    serverCard: "https://clearapprove.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://clearapprove.pistacks.com/llms.txt",
+    websiteUrl: "https://clearapprove.pistacks.com",
+    purpose:
+      "Deterministic multi-stage approval routing AST compiler and evaluator for monday.com workspaces with zero eval(), sequential/parallel gates, and SHA-256 audit trails.",
+    tools: ["compile_approval_rule", "evaluate_approval_routing"],
   },
 ] as const;
