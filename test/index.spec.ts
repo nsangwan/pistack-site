@@ -234,7 +234,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("100 free credits · $10 / 500 or $29 / 2,000 credits");
   });
 
-  it("serves /.well-known/mcp.json with CORS and all 24 Streamable HTTP server definitions", async () => {
+  it("serves /.well-known/mcp.json with CORS and all 27 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
@@ -264,7 +264,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       logo: "https://hub.pistacks.com/logo.png",
     });
     expect(body.serverCard).toBe("https://hub.pistacks.com/.well-known/mcp/server-card.json");
-    expect(body.servers).toHaveLength(24);
+    expect(body.servers).toHaveLength(27);
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearsheet.pistacks.com/mcp",
       "https://clearinvoice.pistacks.com/mcp",
@@ -290,6 +290,9 @@ describe("pistacks.com Worker Suite Hub", () => {
       "https://clearspa.pistacks.com/mcp",
       "https://clearcast.pistacks.com/mcp",
       "https://clearapprove.pistacks.com/mcp",
+      "https://wageproof.pistacks.com/mcp",
+      "https://recallshield.pistacks.com/mcp",
+      "https://abatewatch.pistacks.com/mcp",
     ]);
     for (const server of body.servers) {
       const origin = new URL(server.endpoint).origin;
@@ -358,6 +361,21 @@ describe("pistacks.com Worker Suite Hub", () => {
       websiteUrl: "https://clearapprove.pistacks.com",
       tools: ["compile_approval_rule", "evaluate_approval_routing"],
     });
+    expect(body.servers.find((s) => s.id === "wageproof")).toMatchObject({
+      name: "WageProof",
+      endpoint: "https://wageproof.pistacks.com/mcp",
+      tools: ["preflight_check"],
+    });
+    expect(body.servers.find((s) => s.id === "recallshield")).toMatchObject({
+      name: "RecallShield",
+      endpoint: "https://recallshield.pistacks.com/mcp",
+      tools: ["check_manifest_rows", "lookup_recall_feed", "normalize_recall_text"],
+    });
+    expect(body.servers.find((s) => s.id === "abatewatch")).toMatchObject({
+      name: "AbateWatch",
+      endpoint: "https://abatewatch.pistacks.com/mcp",
+      tools: ["search_osha_inspections", "search_osha_citations", "get_contest_clock"],
+    });
 
     const headRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json", { method: "HEAD" });
     expect(headRes.status).toBe(200);
@@ -375,7 +393,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     }
   });
 
-  it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 24-server directory card", async () => {
+  it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 27-server directory card", async () => {
     const getRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json");
     expect(getRes.status).toBe(200);
     expect(getRes.headers.get("content-type")).toBe("application/json; charset=utf-8");
@@ -394,15 +412,15 @@ describe("pistacks.com Worker Suite Hub", () => {
     };
     expect(card.serverInfo.name).toBe("pistack-hub");
     expect(card.serverInfo.websiteUrl).toBe("https://hub.pistacks.com");
-    expect(card.serverInfo.description).toContain("24 live PiStack Streamable HTTP MCP servers");
+    expect(card.serverInfo.description).toContain("27 live PiStack Streamable HTTP MCP servers");
     expect(card.directory).toBe(true);
     expect(card.discovery).toEqual({
       serverCard: "https://hub.pistacks.com/.well-known/mcp/server-card.json",
       mcpManifest: "https://hub.pistacks.com/.well-known/mcp.json",
       llmsTxt: "https://hub.pistacks.com/llms.txt",
     });
-    expect(card.serverCount).toBe(24);
-    expect(card.servers).toHaveLength(24);
+    expect(card.serverCount).toBe(27);
+    expect(card.servers).toHaveLength(27);
     expect(card.servers.filter((s) => Boolean(s.registryName))).toHaveLength(20);
     expect(card.servers.every((s) => s.serverCard.endsWith("/.well-known/mcp/server-card.json"))).toBe(true);
 
@@ -489,7 +507,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
     expect(llmsText).toContain("MCP Server Card: https://hub.pistacks.com/.well-known/mcp/server-card.json");
-    expect(llmsText).toContain("Live Streamable HTTP MCP Servers (24)");
+    expect(llmsText).toContain("Live Streamable HTTP MCP Servers (27)");
     expect(llmsText).toContain("https://clearpo.pistacks.com/mcp");
     expect(llmsText).toContain("com.pistacks.clearpo/clearpo");
     expect(llmsText).toContain("https://clearlevel.pistacks.com/mcp");
@@ -519,6 +537,12 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("https://clearapprove.pistacks.com/.well-known/mcp/server-card.json");
     expect(llmsText).toContain("io.github.nsangwan/clearapprove-monday");
     expect(llmsText).toContain("compile_approval_rule, evaluate_approval_routing");
+    expect(llmsText).toContain("[WageProof](https://wageproof.pistacks.com/mcp)");
+    expect(llmsText).toContain("Tools: preflight_check");
+    expect(llmsText).toContain("[RecallShield](https://recallshield.pistacks.com/mcp)");
+    expect(llmsText).toContain("Tools: check_manifest_rows, lookup_recall_feed, normalize_recall_text");
+    expect(llmsText).toContain("[AbateWatch](https://abatewatch.pistacks.com/mcp)");
+    expect(llmsText).toContain("Tools: search_osha_inspections, search_osha_citations, get_contest_clock");
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
@@ -573,7 +597,13 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(json.mcp_servers).toContainEqual(expect.objectContaining({
       id: "clearsheet-mcp",
       endpoint: "https://clearsheet.pistacks.com/mcp",
-      tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
+      tools: [
+        "compile_verified_xlsx",
+        "verify_spreadsheet_formulas",
+        "verify_workbook_spec",
+        "render_verified_svg_chart",
+        "check_credit_balance",
+      ],
     }));
     expect(json.count).toBe(42);
     expect(json.products.some((p) => p.slug === "prop65watch")).toBe(true);

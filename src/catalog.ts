@@ -591,7 +591,13 @@ export const MCP_SERVERS = [
     discovery: "https://clearsheet.pistacks.com/.well-known/mcp.json",
     purpose:
       "Verify workbook formulas and assertions, compile JSON into .xlsx files and HTML reports, render SVG charts, and check your credit balance.",
-    tools: ["verify_workbook", "compile_workbook", "render_chart", "get_credit_balance"],
+    tools: [
+      "compile_verified_xlsx",
+      "verify_spreadsheet_formulas",
+      "verify_workbook_spec",
+      "render_verified_svg_chart",
+      "check_credit_balance",
+    ],
   },
   {
     id: "clearinvoice-eu-mcp",
@@ -904,5 +910,44 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
     purpose:
       "Deterministic multi-stage approval routing AST compiler and evaluator for monday.com workspaces with zero eval(), sequential/parallel gates, and SHA-256 audit trails.",
     tools: ["compile_approval_rule", "evaluate_approval_routing"],
+  },
+  {
+    id: "wageproof",
+    name: "WageProof",
+    transport: "streamable-http",
+    endpoint: "https://wageproof.pistacks.com/mcp",
+    discovery: "https://wageproof.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://wageproof.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://wageproof.pistacks.com/llms.txt",
+    websiteUrl: "https://wageproof.pistacks.com",
+    purpose:
+      "Free Davis-Bacon certified payroll pre-flight. Use worker aliases. Paid WH-347, DIR and CSV exports.",
+    tools: ["preflight_check"],
+  },
+  {
+    id: "recallshield",
+    name: "RecallShield",
+    transport: "streamable-http",
+    endpoint: "https://recallshield.pistacks.com/mcp",
+    discovery: "https://recallshield.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://recallshield.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://recallshield.pistacks.com/llms.txt",
+    websiteUrl: "https://recallshield.pistacks.com",
+    purpose:
+      "CPSC and openFDA screening from 2026 onward. Verify notices manually. Paid audit exports.",
+    tools: ["check_manifest_rows", "lookup_recall_feed", "normalize_recall_text"],
+  },
+  {
+    id: "abatewatch",
+    name: "AbateWatch",
+    transport: "streamable-http",
+    endpoint: "https://abatewatch.pistacks.com/mcp",
+    discovery: "https://abatewatch.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://abatewatch.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://abatewatch.pistacks.com/llms.txt",
+    websiteUrl: "https://abatewatch.pistacks.com",
+    purpose:
+      "OSHA public records. Five preview leads per state. National subscribers use a Bearer key. Verify receipt and jurisdiction.",
+    tools: ["search_osha_inspections", "search_osha_citations", "get_contest_clock"],
   },
 ] as const;
