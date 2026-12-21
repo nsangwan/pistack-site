@@ -976,4 +976,17 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
       "Search the FAA registry sample for local aircraft transfers, year-two renewal watches and registration expirations, or look up an N-number. Eight masked previews. Solo Broker/Shop $49/mo, MRO & Agency Team $149/mo, Nationwide & MCP API $299/mo with a bearer key.",
     tools: ["search_tail_transfers", "list_year_two_renewals", "list_47_40_expirations", "lookup_tail_record"],
   },
+  {
+    id: "practicepulse",
+    name: "PracticePulse",
+    transport: "streamable-http",
+    endpoint: "https://practicepulse.pistacks.com/mcp",
+    discovery: "https://practicepulse.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://practicepulse.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://practicepulse.pistacks.com/llms.txt",
+    websiteUrl: "https://practicepulse.pistacks.com",
+    purpose:
+      "Search weekly CMS NPPES Type-2 registrations by state or specialty, generate paid outreach briefs, and list monthly NPI deactivations. NPI issuance does not confirm licensure. Five masked previews free. Solo Rep $79/mo, Regional Agency $199/mo, Nationwide & MCP API $399/mo with a bearer key.",
+    tools: ["list_new_practices", "get_practice_brief", "list_deactivated_npis"],
+  },
 ] as const;
