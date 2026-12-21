@@ -989,4 +989,30 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
       "Search weekly CMS NPPES Type-2 registrations by state or specialty, generate paid outreach briefs, and list monthly NPI deactivations. NPI issuance does not confirm licensure. Five masked previews free. Solo Rep $79/mo, Regional Agency $199/mo, Nationwide & MCP API $399/mo with a bearer key.",
     tools: ["list_new_practices", "get_practice_brief", "list_deactivated_npis"],
   },
+  {
+    id: "certvault",
+    name: "CertVault",
+    transport: "streamable-http",
+    endpoint: "https://certvault.pistacks.com/mcp",
+    discovery: "https://certvault.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://certvault.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://certvault.pistacks.com/llms.txt",
+    websiteUrl: "https://certvault.pistacks.com",
+    purpose:
+      "Check US resale certificate reciprocity and draft Shopify exemption changes for merchant review. Drafts do not contact Shopify. Free for 5 certificates, Starter $19/mo for 100, Growth $59/mo for 500, Wholesale Plus $149/mo.",
+    tools: ["check_resale_reciprocity", "build_shopify_exemption_mutation", "list_certvault_plans"],
+  },
+  {
+    id: "tikappeal",
+    name: "TikAppeal",
+    transport: "streamable-http",
+    endpoint: "https://tikappeal.pistacks.com/mcp",
+    discovery: "https://tikappeal.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://tikappeal.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://tikappeal.pistacks.com/llms.txt",
+    websiteUrl: "https://tikappeal.pistacks.com",
+    purpose:
+      "Check appeal readiness and AHR, and audit documents for inconsistencies before submission. Single case $39 once, Seller Shield $79/mo for 6 cases, Agency Desk $199/mo for 25 cases.",
+    tools: ["triage_ahr_violation", "audit_consistency_redflags", "get_tsp_plans"],
+  },
 ] as const;

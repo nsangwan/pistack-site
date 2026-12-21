@@ -234,7 +234,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("100 free credits · $10 / 500 or $29 / 2,000 credits");
   });
 
-  it("serves /.well-known/mcp.json with CORS and all 30 Streamable HTTP server definitions", async () => {
+  it("serves /.well-known/mcp.json with CORS and all 32 Streamable HTTP server definitions", async () => {
     const res = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
@@ -264,7 +264,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       logo: "https://hub.pistacks.com/logo.png",
     });
     expect(body.serverCard).toBe("https://hub.pistacks.com/.well-known/mcp/server-card.json");
-    expect(body.servers).toHaveLength(30);
+    expect(body.servers).toHaveLength(32);
     expect(body.servers.map((s) => s.endpoint)).toEqual([
       "https://clearsheet.pistacks.com/mcp",
       "https://clearinvoice.pistacks.com/mcp",
@@ -296,6 +296,8 @@ describe("pistacks.com Worker Suite Hub", () => {
       "https://demurrageguard.pistacks.com/mcp",
       "https://tailradar.pistacks.com/mcp",
       "https://practicepulse.pistacks.com/mcp",
+      "https://certvault.pistacks.com/mcp",
+      "https://tikappeal.pistacks.com/mcp",
     ]);
     for (const server of body.servers) {
       const origin = new URL(server.endpoint).origin;
@@ -395,6 +397,18 @@ describe("pistacks.com Worker Suite Hub", () => {
       purpose: expect.stringContaining("Solo Rep $79/mo, Regional Agency $199/mo, Nationwide & MCP API $399/mo"),
       tools: ["list_new_practices", "get_practice_brief", "list_deactivated_npis"],
     });
+    expect(body.servers.find((s) => s.id === "certvault")).toMatchObject({
+      name: "CertVault",
+      endpoint: "https://certvault.pistacks.com/mcp",
+      purpose: expect.stringContaining("Free for 5 certificates, Starter $19/mo for 100, Growth $59/mo for 500, Wholesale Plus $149/mo"),
+      tools: ["check_resale_reciprocity", "build_shopify_exemption_mutation", "list_certvault_plans"],
+    });
+    expect(body.servers.find((s) => s.id === "tikappeal")).toMatchObject({
+      name: "TikAppeal",
+      endpoint: "https://tikappeal.pistacks.com/mcp",
+      purpose: expect.stringContaining("Single case $39 once, Seller Shield $79/mo for 6 cases, Agency Desk $199/mo for 25 cases"),
+      tools: ["triage_ahr_violation", "audit_consistency_redflags", "get_tsp_plans"],
+    });
 
     const headRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp.json", { method: "HEAD" });
     expect(headRes.status).toBe(200);
@@ -412,7 +426,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     }
   });
 
-  it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 30-server directory card", async () => {
+  it("serves GET and HEAD /.well-known/mcp/server-card.json as canonical 32-server directory card", async () => {
     const getRes = await SELF.fetch("https://hub.pistacks.com/.well-known/mcp/server-card.json");
     expect(getRes.status).toBe(200);
     expect(getRes.headers.get("content-type")).toBe("application/json; charset=utf-8");
@@ -431,15 +445,15 @@ describe("pistacks.com Worker Suite Hub", () => {
     };
     expect(card.serverInfo.name).toBe("pistack-hub");
     expect(card.serverInfo.websiteUrl).toBe("https://hub.pistacks.com");
-    expect(card.serverInfo.description).toContain("30 live PiStack Streamable HTTP MCP servers");
+    expect(card.serverInfo.description).toContain("32 live PiStack Streamable HTTP MCP servers");
     expect(card.directory).toBe(true);
     expect(card.discovery).toEqual({
       serverCard: "https://hub.pistacks.com/.well-known/mcp/server-card.json",
       mcpManifest: "https://hub.pistacks.com/.well-known/mcp.json",
       llmsTxt: "https://hub.pistacks.com/llms.txt",
     });
-    expect(card.serverCount).toBe(30);
-    expect(card.servers).toHaveLength(30);
+    expect(card.serverCount).toBe(32);
+    expect(card.servers).toHaveLength(32);
     expect(card.servers.filter((s) => Boolean(s.registryName))).toHaveLength(20);
     expect(card.servers.every((s) => s.serverCard.endsWith("/.well-known/mcp/server-card.json"))).toBe(true);
 
@@ -526,7 +540,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     const llmsText = await llms.text();
     expect(llmsText).toContain("https://clearinvoice.pistacks.com/mcp");
     expect(llmsText).toContain("MCP Server Card: https://hub.pistacks.com/.well-known/mcp/server-card.json");
-    expect(llmsText).toContain("Live Streamable HTTP MCP Servers (30)");
+    expect(llmsText).toContain("Live Streamable HTTP MCP Servers (32)");
     expect(llmsText).toContain("https://clearpo.pistacks.com/mcp");
     expect(llmsText).toContain("com.pistacks.clearpo/clearpo");
     expect(llmsText).toContain("https://clearlevel.pistacks.com/mcp");
@@ -568,6 +582,10 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("Tools: search_tail_transfers, list_year_two_renewals, list_47_40_expirations, lookup_tail_record");
     expect(llmsText).toContain("[PracticePulse](https://practicepulse.pistacks.com/mcp)");
     expect(llmsText).toContain("Tools: list_new_practices, get_practice_brief, list_deactivated_npis");
+    expect(llmsText).toContain("[CertVault](https://certvault.pistacks.com/mcp)");
+    expect(llmsText).toContain("Tools: check_resale_reciprocity, build_shopify_exemption_mutation, list_certvault_plans");
+    expect(llmsText).toContain("[TikAppeal](https://tikappeal.pistacks.com/mcp)");
+    expect(llmsText).toContain("Tools: triage_ahr_violation, audit_consistency_redflags, get_tsp_plans");
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
