@@ -950,4 +950,30 @@ export const DISCOVERY_MCP_SERVERS: readonly McpDiscoveryServer[] = [
       "OSHA public records. Five preview leads per state. National subscribers use a Bearer key. Verify receipt and jurisdiction.",
     tools: ["search_osha_inspections", "search_osha_citations", "get_contest_clock"],
   },
+  {
+    id: "demurrageguard",
+    name: "DemurrageGuard",
+    transport: "streamable-http",
+    endpoint: "https://demurrageguard.pistacks.com/mcp",
+    discovery: "https://demurrageguard.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://demurrageguard.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://demurrageguard.pistacks.com/llms.txt",
+    websiteUrl: "https://demurrageguard.pistacks.com",
+    purpose:
+      "Check ocean demurrage and detention invoices for FMC scope, Part 541 contents and issuance, and validate outbound NVOCC invoices. Scope and samples are free. Dispute 5-Pack $29 once, Importer & Drayage Pro $49/mo, Brokerage & 3PL MCP $149/mo for full audits via bearer key.",
+    tools: ["audit_dd_invoice", "check_fmc_scope", "validate_outbound_nvocc_invoice"],
+  },
+  {
+    id: "tailradar",
+    name: "tailradar",
+    transport: "streamable-http",
+    endpoint: "https://tailradar.pistacks.com/mcp",
+    discovery: "https://tailradar.pistacks.com/.well-known/mcp/server-card.json",
+    serverCard: "https://tailradar.pistacks.com/.well-known/mcp/server-card.json",
+    llmsTxt: "https://tailradar.pistacks.com/llms.txt",
+    websiteUrl: "https://tailradar.pistacks.com",
+    purpose:
+      "Search the FAA registry sample for local aircraft transfers, year-two renewal watches and registration expirations, or look up an N-number. Eight masked previews. Solo Broker/Shop $49/mo, MRO & Agency Team $149/mo, Nationwide & MCP API $299/mo with a bearer key.",
+    tools: ["search_tail_transfers", "list_year_two_renewals", "list_47_40_expirations", "lookup_tail_record"],
+  },
 ] as const;
