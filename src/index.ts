@@ -131,27 +131,36 @@ function renderLayout(opts: {
   ${jsonLdScript}
   <style>
     :root {
-      --paper: #FAF9F5;
-      --surface: #FFFFFF;
-      --surface-subtle: #F2F0E8;
-      --ink: #111318;
-      --ink-secondary: #3B4252;
-      --ink-muted: #555E70;
-      --line: #D8D5C8;
-      --line-strong: #111318;
-      --signal: #FFD400;
-      --signal-deep: #B88700;
-      --ok-bg: #E7F6EC;
-      --ok-ink: #0F5323;
-      --accent-ink: #173F8A;
+      --paper: #F7F3EB;
+      --surface: #FFFDF9;
+      --surface-subtle: #EFE9DC;
+      --ink: #14181F;
+      --ink-secondary: #363E4C;
+      --ink-muted: #5A6272;
+      --line: #D8CFBE;
+      --line-strong: #14181F;
+      --signal: #F3C623;
+      --signal-deep: #9E7408;
+      --crimson: #A61B1B;
+      --crimson-bg: #FDF2F2;
+      --crimson-line: #E8B4B4;
+      --brass: #7C5C24;
+      --ok-bg: #E6F4EC;
+      --ok-ink: #115429;
+      --accent-ink: #0F2D59;
+      --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Baskerville, Charter, Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SFMono-Regular", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
       color-scheme: light;
-      scrollbar-color: #8A8677 #F2F0E8;
+      scrollbar-color: #8A8272 #EFE9DC;
     }
     *, *::before, *::after { box-sizing: border-box; }
     ::selection { background: var(--signal); color: var(--ink); }
     html {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans);
       background: var(--paper);
+      background-image: radial-gradient(rgba(20, 24, 31, 0.035) 1px, transparent 0);
+      background-size: 24px 24px;
       color: var(--ink);
       line-height: 1.55;
       caret-color: var(--ink);
@@ -177,7 +186,7 @@ function renderLayout(opts: {
       padding-inline: clamp(1rem, 3vw, 2.25rem);
     }
     .site-header {
-      border-block-end: 1px solid var(--line);
+      border-block-end: 2px solid var(--ink);
       background: var(--surface);
     }
     .header-inner {
@@ -186,22 +195,23 @@ function renderLayout(opts: {
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      padding-block: 0.95rem;
+      padding-block: 0.9rem;
     }
     .brand-link {
       display: inline-flex;
       align-items: center;
       gap: 0.7rem;
       text-decoration: none;
-      font-weight: 800;
-      font-size: 1.15rem;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.28rem;
       letter-spacing: -0.02em;
     }
     .brand-link img {
-      inline-size: 2.1rem;
-      block-size: 2.1rem;
-      border-radius: 6px;
-      border: 1px solid var(--ink);
+      inline-size: 2.05rem;
+      block-size: 2.05rem;
+      border-radius: 5px;
+      border: 1.5px solid var(--ink);
     }
     .site-nav ul {
       list-style: none;
@@ -228,69 +238,171 @@ function renderLayout(opts: {
       content: "";
       position: absolute;
       inset: auto 0.5rem 0;
-      border-block-end: 3px solid var(--ink);
+      border-block-end: 3px solid var(--crimson);
     }
     .hero {
-      padding-block: clamp(2.5rem, 5vw, 4.25rem) clamp(2rem, 4vw, 3rem);
+      padding-block: clamp(2.35rem, 4.8vw, 3.85rem) clamp(2rem, 4vw, 2.85rem);
       border-block-end: 1px solid var(--line);
     }
+    .hub-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.95fr);
+      gap: clamp(1.5rem, 3.5vw, 2.75rem);
+      align-items: start;
+    }
+    @media (max-width: 58rem) {
+      .hub-hero-grid { grid-template-columns: 1fr; }
+    }
+    .eyebrow-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      margin: 0 0 0.7rem;
+    }
+    .eyebrow-kicker::before {
+      content: "";
+      inline-size: 1.4rem;
+      block-size: 2px;
+      background: var(--crimson);
+    }
     h1 {
-      font-size: clamp(2rem, 4.2vw, 3.25rem);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-      margin: 0 0 1.1rem;
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 4.2vw, 3.3rem);
+      line-height: 1.09;
+      letter-spacing: -0.025em;
+      margin: 0 0 1.05rem;
       text-wrap: balance;
-      max-inline-size: 24ch;
+      max-inline-size: 23ch;
     }
     .lead {
-      font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+      font-size: clamp(1.04rem, 1.38vw, 1.18rem);
       color: var(--ink-secondary);
-      max-inline-size: 68ch;
-      margin: 0 0 1.75rem;
+      max-inline-size: 62ch;
+      margin: 0 0 1.6rem;
+    }
+    .atelier-specimen {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 6px 6px 0 rgba(20, 24, 31, 0.09);
+      overflow: hidden;
+    }
+    .specimen-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .specimen-stamp {
+      display: inline-block;
+      padding: 0.14rem 0.48rem;
+      border-radius: 4px;
+      background: var(--crimson-bg);
+      color: var(--crimson);
+      border: 1px solid var(--crimson-line);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .specimen-stamp.ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: #B6DFC4;
+    }
+    .specimen-rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .specimen-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 0.85rem;
+      padding: 0.82rem 1rem;
+      border-block-end: 1px dashed var(--line);
+      align-items: baseline;
+    }
+    .specimen-row:last-child { border-block-end: 0; }
+    .specimen-title {
+      font-weight: 700;
+      font-size: 0.91rem;
+      color: var(--ink);
+    }
+    .specimen-cite {
+      grid-column: 1 / -1;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+    }
+    .specimen-strike {
+      text-decoration: line-through;
+      text-decoration-color: var(--crimson);
+      text-decoration-thickness: 2px;
+      color: var(--ink-muted);
+      margin-inline-end: 0.35rem;
     }
     .services {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-      gap: 1rem;
+      gap: 1.15rem;
     }
     .service {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      padding: clamp(1.15rem, 3vw, 1.75rem);
+      padding: clamp(1.2rem, 3vw, 1.7rem);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-block-start: 3px solid var(--ink);
+      border-radius: 10px;
       background: var(--surface);
+      box-shadow: 0 2px 6px rgba(20, 24, 31, 0.04);
     }
     .service h3, .audit-confirmation h2 {
+      font-family: var(--font-serif);
       margin: 0;
-      font-size: 1.2rem;
-      line-height: 1.3;
+      font-size: 1.24rem;
+      line-height: 1.28;
     }
     .service p { color: var(--ink-secondary); }
-    .service strong { margin-top: auto; font-size: 1.1rem; }
+    .service strong { margin-top: auto; font-family: var(--font-mono); font-size: 1.05rem; }
     .service a { margin-top: 1rem; }
     .excel-offer {
       display: grid;
-      grid-template-columns: 3fr 2fr;
+      grid-template-columns: 1.32fr 1fr;
       align-items: start;
-      gap: 4rem;
+      gap: clamp(2rem, 4vw, 3.5rem);
       font-variant-numeric: tabular-nums;
     }
     .excel-offer > * { min-width: 0; }
-    .excel-offer h1 { font-size: 2.5rem; margin-bottom: .85rem; }
-    .excel-offer .lead { font-size: 1.125rem; margin-bottom: 1.5rem; }
-    .excel-offer + .block .arch-strip { gap: 2rem; }
-    .excel-offer + .block .arch-step { background: none; border: none; padding: 0; }
-    .excel-offer + .block h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    .excel-offer h1 { font-size: clamp(2.1rem, 3.6vw, 2.75rem); margin-bottom: .85rem; }
+    .excel-offer .lead { font-size: 1.1rem; margin-bottom: 1.45rem; }
+    .excel-offer + .block .arch-strip { gap: 1.5rem; }
+    .excel-offer + .block .arch-step { background: var(--surface); border: 1px solid var(--line); border-inline-start: 3px solid var(--brass); padding: 1.15rem 1.25rem; }
+    .excel-offer + .block h3 { font-family: var(--font-serif); margin: 0 0 .5rem; font-size: 1.12rem; }
     .excel-offer + .block p + p { margin-top: .75rem; }
     .excel-offer + .block > p { margin-top: 1.5rem; }
     .intake {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 1.25rem;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 1.3rem;
       font-size: .94rem;
+      box-shadow: 5px 5px 0 rgba(20, 24, 31, 0.07);
     }
     #scope-intake:not([hidden]) {
       display: grid;
@@ -410,19 +522,73 @@ function renderLayout(opts: {
       text-underline-offset: .2em;
     }
     .renewal-actions a:hover { text-decoration-thickness: 2px; }
-    .sample-proof h2 { font-size: 1.2rem; margin: 0; }
-    .sample-proof p { color: var(--ink-secondary); margin: .75rem 0; }
+    .sample-proof {
+      background: var(--surface);
+      border: 1.5px solid var(--ink);
+      border-block-start: 5px solid var(--crimson);
+      border-radius: 10px;
+      padding: 1.3rem 1.35rem;
+      box-shadow: 6px 6px 0 rgba(20, 24, 31, 0.08);
+    }
+    .sample-proof.ok-ledger {
+      border-block-start-color: var(--ok-ink);
+    }
+    .sample-proof-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brass);
+      padding-block-end: 0.6rem;
+      margin-block-end: 0.7rem;
+      border-block-end: 1px dashed var(--line);
+    }
+    .sample-proof h2 { font-family: var(--font-serif); font-size: 1.28rem; margin: 0; }
+    .sample-proof p { color: var(--ink-secondary); margin: .7rem 0; font-size: 0.93rem; }
     .sample-proof dl {
       display: grid;
       grid-template-columns: 1fr auto;
       column-gap: .75rem;
-      margin-block: 1rem;
+      margin-block: 0.95rem;
+      padding: 0.75rem 0.9rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.87rem;
     }
-    .sample-proof dt, .sample-proof dd { margin: 0; padding-block: .4rem; }
-    .sample-proof dd { text-align: right; }
+    .sample-proof dt, .sample-proof dd { margin: 0; padding-block: .38rem; }
+    .sample-proof dd { text-align: right; font-weight: 600; }
     .sample-proof dl > :nth-last-child(-n+2) {
-      border-top: 1px solid var(--line);
+      border-top: 1.5px solid var(--ink);
       font-weight: 700;
+      color: var(--crimson);
+    }
+    .sample-proof.ok-ledger dl > :nth-last-child(-n+2) {
+      color: var(--ok-ink);
+    }
+    .voucher-redline-note {
+      padding: 0.6rem 0.8rem;
+      background: var(--crimson-bg);
+      border-inline-start: 3px solid var(--crimson);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--ink);
+      margin-block: 0.75rem;
+    }
+    .voucher-ok-note {
+      padding: 0.6rem 0.8rem;
+      background: var(--ok-bg);
+      border-inline-start: 3px solid var(--ok-ink);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--ink);
+      margin-block: 0.75rem;
     }
     @media (max-width: 54rem) {
       .excel-offer { grid-template-columns: 1fr; gap: 2rem; padding-block: 1.75rem; }
@@ -448,11 +614,12 @@ function renderLayout(opts: {
     .arch-step {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 1.15rem 1.25rem;
     }
     .arch-step h2 {
-      font-size: 1.02rem;
+      font-family: var(--font-serif);
+      font-size: 1.06rem;
       margin: 0 0 0.4rem;
       display: flex;
       align-items: center;
@@ -469,8 +636,9 @@ function renderLayout(opts: {
       border-block-end: 1px solid var(--line);
     }
     section.block > h2 {
-      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
-      letter-spacing: -0.025em;
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      letter-spacing: -0.02em;
       margin: 0 0 0.55rem;
       text-wrap: balance;
     }
@@ -552,7 +720,7 @@ function renderLayout(opts: {
       content: "";
       position: absolute;
       inset: auto 0 0;
-      border-block-end: 3px solid var(--ink);
+      border-block-end: 3px solid var(--crimson);
     }
     .panel-grid {
       display: grid;
@@ -562,12 +730,17 @@ function renderLayout(opts: {
     .product-item {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 1.3rem;
+      border-radius: 10px;
+      padding: 1.25rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 1rem;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .product-item:hover {
+      border-color: var(--ink);
+      box-shadow: 3px 3px 0 rgba(20, 24, 31, 0.06);
     }
     .product-head {
       display: flex;
@@ -577,16 +750,18 @@ function renderLayout(opts: {
       flex-wrap: wrap;
     }
     .product-item h3 {
+      font-family: var(--font-serif);
       margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: -0.015em;
+      font-size: 1.18rem;
+      letter-spacing: -0.01em;
     }
     .status-pill {
       display: inline-block;
-      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
       font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 6px;
+      padding: 0.18rem 0.52rem;
+      border-radius: 5px;
       background: var(--ok-bg);
       color: var(--ok-ink);
     }
@@ -1061,19 +1236,21 @@ function renderExcelService(origin: string, checkoutReturn: boolean, polarChecko
     </aside>` : ""}
     <section class="hero excel-offer">
       <div>
+        <p class="eyebrow-kicker">24-Hour Workbook Atelier · $299 Fixed Fee</p>
         <h1>Excel sales dashboard</h1>
-        <p class="lead">We clean your sales export and build a refreshable Excel dashboard with monthly trends and two breakdowns of your choice. We check the totals against your export to the cent.</p>
+        <p class="lead">Stop spending Monday morning fixing broken pivots after a refund or late CSV row shifts last month’s numbers. Send one raw sales export—we deliver a refreshable Excel workbook reconciled to your export to the cent.</p>
         ${renderIntake("excel-sales-dashboard", polarCheckoutUrl)}
       </div>
-      <aside class="sample-proof">
+      <aside class="sample-proof ok-ledger">
+        <div class="sample-proof-kicker"><span>Specimen · Reconciled Sales Tie-Out</span><span class="specimen-stamp ok">0.00 Variance</span></div>
         <h2>Sample dashboard</h2>
-        <p>In this sample workbook, an October sale ($789.45) and a November return (RET-2026-041, -$189.45) roll cleanly into monthly net sales.</p>
+        <p>An October order (<code>$789.45</code>) and a November return (<code>RET-2026-041 · -$189.45</code>) net cleanly by month without double-counting.</p>
         <dl>
-          <dt>October 2026</dt><dd>$2,039.45</dd>
-          <dt>November 2026</dt><dd>$2,606.05</dd>
-          <dt>Net sales (USD)</dt><dd>$4,645.50</dd>
+          <dt>October 2026 (Gross Cleared)</dt><dd>$2,039.45</dd>
+          <dt>November 2026 (Net of RET-041)</dt><dd>$2,606.05</dd>
+          <dt>Reconciled Net Sales (USD)</dt><dd>$4,645.50</dd>
         </dl>
-        <p>Filter by region or product to see the total change. The Exceptions sheet explains why one row was excluded.</p>
+        <div class="voucher-ok-note"><strong>Exceptions tab included:</strong> 1 malformed test row isolated with reason code so pivots stay exact when you paste next month’s export.</div>
         <div class="renewal-actions">
           <a href="#scope-intake">Request free scope check</a>
           <a download href="/samples/excel-sales-dashboard-sample.xlsx" data-ops-stage="proof_click" data-ops-context="excel-dashboard:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -1122,19 +1299,21 @@ function renderRenewalService(origin: string, checkoutReturn: boolean, polarChec
     ${checkoutReturn ? RENEWAL_INTAKE : ""}
     <section class="hero excel-offer">
       <div>
+        <p class="eyebrow-kicker">48-Hour Redacted Contract Audit · $399 Fixed Fee</p>
         <h1>Billing leakage audit</h1>
-        <p class="lead">We compare 1–5 redacted contracts with Stripe or Chargebee invoices. You get an Excel workbook showing missed charges by invoice and a checklist for correcting them.</p>
+        <p class="lead">Signed B2B renewals quietly leak revenue when a 5% CPI escalator, extra seat tier, or expired 6-month promo never makes it into Stripe or Chargebee. Send 1–5 redacted PDFs and your invoice CSV for a line-by-line discrepancy ledger.</p>
         ${renderIntake("billing-leakage-audit", polarCheckoutUrl)}
       </div>
       <aside class="sample-proof">
+        <div class="sample-proof-kicker"><span>Audit Tear-Sheet · 5-MSA Specimen</span><span class="specimen-stamp">$1,725/mo Unbilled</span></div>
         <h2>Sample audit</h2>
-        <p>In this sample 5-contract audit, four contracts show missed charges totaling $1,725 a month.</p>
+        <p>Four of five signed order forms billed below contracted terms across Stripe subscriptions.</p>
         <dl>
-          <dt>Annual contract value</dt><dd>$119,700</dd>
-          <dt>Annualized billing</dt><dd>$99,000</dd>
-          <dt>Annualized gap</dt><dd>$20,700</dd>
+          <dt>Signed Annual Contract Value</dt><dd>$119,700</dd>
+          <dt>Actual Annualized Stripe Billing</dt><dd>$99,000</dd>
+          <dt>Annualized Leakage Gap</dt><dd>$20,700</dd>
         </dl>
-        <p>An expired discount reduced four invoices by $600 each. The $2,400 already missed is separate from the annual estimate.</p>
+        <div class="voucher-redline-note"><strong>Caught on MSA-03:</strong> Expired launch promo kept deducting <code>$600/mo</code> across 4 closed invoices (<code>$2,400</code> realized shortfall documented separately).</div>
         <div class="renewal-actions">
           <a href="#scope-intake">Request free scope check</a>
           <a download href="/samples/clearrenewal-leakage-audit-sample.xlsx" data-ops-stage="proof_click" data-ops-context="clearrenewal:sample_workbook">Download sample workbook (.xlsx)</a>
@@ -1209,12 +1388,37 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
   const mainHtml = `
     ${showAuditInstructions ? RENEWAL_INTAKE : ""}
     <section class="hero">
-      <h1>Business tools that check messy files before you pay, file, or ship.</h1>
-      <p class="lead">Drop an invoice, contract, bid sheet, or compliance export to catch errors in seconds. Every tool works in your browser with a 1-click sample—no sales call or account required.</p>
-      <div class="hero-links">
-        <a class="btn-primary" href="#catalog">Browse all ${PUBLIC_PRODUCTS.length} tools ↓</a>
-        <a href="#services">Done-for-you audits &amp; setups</a>
-        ${origin === HUB_ORIGIN ? '<a href="https://pistacks.com">B2B Sourcing Network</a>' : ""}
+      <div class="hub-hero-grid">
+        <div>
+          <p class="eyebrow-kicker">PiStack Verification Atelier · ${PUBLIC_PRODUCTS.length} Self-Serve Tools</p>
+          <h1>Business tools that check messy files before you pay, file, or ship.</h1>
+          <p class="lead">Expensive mistakes hide on page 4 of a freight bill, pay application, or customs XML. Drop your real file—or run a 1-click sample—to catch statutory violations and math discrepancies before money leaves your account.</p>
+          <div class="hero-links">
+            <a class="btn-primary" href="#catalog">Browse all ${PUBLIC_PRODUCTS.length} tools ↓</a>
+            <a href="#services">Done-for-you audits &amp; setups</a>
+            ${origin === HUB_ORIGIN ? '<a href="https://pistacks.com">B2B Sourcing Network</a>' : ""}
+          </div>
+        </div>
+        <aside class="atelier-specimen" aria-label="Recent discrepancies caught by PiStack tools">
+          <div class="specimen-bar"><span>Specimen Catch Ledger</span><span>Pre-Paywall Proof</span></div>
+          <ul class="specimen-rows">
+            <li class="specimen-row">
+              <span class="specimen-title">Ocean Demurrage Voucher #BW-24819</span>
+              <span class="specimen-stamp"><span class="specimen-strike">$1,250</span>Void</span>
+              <span class="specimen-cite">Issued Day 35 post-discharge · Barred by 46 CFR § 541.7(b)</span>
+            </li>
+            <li class="specimen-row">
+              <span class="specimen-title">AIA G702 Pay App Draw #04</span>
+              <span class="specimen-stamp">-$14,800 Hold</span>
+              <span class="specimen-cite">Stored HVAC materials double-billed on Line 5 &amp; G703 Col F</span>
+            </li>
+            <li class="specimen-row">
+              <span class="specimen-title">German B2B XRechnung 3.0 XML</span>
+              <span class="specimen-stamp ok">EN 16931 Pass</span>
+              <span class="specimen-cite">KoSIT 1.6.3 &amp; BT-31 seller VAT checksum cleared</span>
+            </li>
+          </ul>
+        </aside>
       </div>
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
@@ -1222,20 +1426,6 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
           <p class="validator-strip-sub">${LIVE_VALIDATORS.length} popular checkers · No signup required</p>
         </div>
         ${renderLiveValidatorGrid("hub")}
-      </div>
-      <div class="arch-strip">
-        <div class="arch-step">
-          <h2>1. Upload your existing file</h2>
-          <p>Drop supplier PDFs, CSVs, pay apps, or compliance exports with zero formatting prep.</p>
-        </div>
-        <div class="arch-step">
-          <h2>2. Check rules &amp; totals</h2>
-          <p>Verify statutory rules, tax IDs, contract terms, and line-item math in seconds.</p>
-        </div>
-        <div class="arch-step">
-          <h2>3. Export clean results</h2>
-          <p>Try a 1-click sample free, then export Excel workbooks, dispute packets, or XML filings.</p>
-        </div>
       </div>
     </section>
 
@@ -1789,7 +1979,7 @@ function renderAtlassianHostPage(spec: AtlassianSiteSpec, pathname: string): Res
       </div>
     </section>
     <section class="block" id="more-pistack-tools" aria-labelledby="more-pistack-tools-heading">
-      <h2 id="more-pistack-tools-heading">More deterministic tools by PiStack</h2>
+      <h2 id="more-pistack-tools-heading">More tools by PiStack</h2>
       <p class="section-intro">Try one of ${LIVE_VALIDATORS.length} free live validators, or browse all <a href="${HUB_ORIGIN}/">${PRODUCTS.length} PiStack utilities</a> and <a href="${HUB_ORIGIN}/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
       ${renderLiveValidatorGrid("atlassian-docs")}
     </section>
