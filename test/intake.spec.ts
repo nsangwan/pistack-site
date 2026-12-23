@@ -206,7 +206,7 @@ it.each([
   ["clearfiduciary", "$29/file (capped 150 pages)"],
   ["clearpo", "$19 5-Shipment Pack · $29/mo Ops · $79/mo Agency"],
   ["clearlevel", "$29 Single · $79 3-Pack · $49/mo Solo · $149/mo Team"],
-  ["clearlease", "$299/building"],
+  ["clearlease", "$29/lease · $299/building"],
   ["clearroof", "$19 homeowner · $49/mo PM"],
 ])("shows direct invoice pricing on the %s profile", async (slug, price) => {
   const html = await (await SELF.fetch("https://hub.pistacks.com/products/" + slug)).text();

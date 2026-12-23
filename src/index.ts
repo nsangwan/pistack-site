@@ -1,6 +1,6 @@
 import { configPath, getServiceCheckoutConfig, intakePath, renderIntake, serviceConfig, serviceIntake } from "./serviceIntake";
 import { ATLASSIAN_HOST_SITES, ATLASSIAN_PARTNER_STATUS, type AtlassianSiteSpec } from "./atlassian-docs";
-import { DISCOVERY_MCP_SERVERS, LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, type ProductEntry } from "./catalog";
+import { DISCOVERY_MCP_SERVERS, LIVE_VALIDATORS, MCP_SERVERS, PRODUCTS, PUBLIC_PRODUCTS, type ProductEntry } from "./catalog";
 import { OPS_APP, emitOps, sanitizeOpsMessage } from "./opsTelemetry";
 
 interface Env extends Omit<Cloudflare.Env, "CELLGRID_GATEWAY" | "HUB_ORIGIN"> {
@@ -96,10 +96,10 @@ function renderLayout(opts: {
   const canonical = `${opts.origin}${opts.canonicalPath}`;
   const directory = opts.origin === APEX_ORIGIN ? HUB_ORIGIN : "";
   const navItems: Array<{ key: typeof opts.currentNav; href: string; label: string }> = [
-    { key: "home", href: directory + "/", label: "Workflow Suite" },
-    { key: "mcp", href: directory + "/mcp", label: "MCP Servers" },
-    { key: "security", href: "/security", label: "Security & Verifiers" },
-    { key: "support", href: "/support", label: "Support & SLA" },
+    { key: "home", href: directory + "/", label: "All Tools" },
+    { key: "mcp", href: directory + "/mcp", label: "Developers & API" },
+    { key: "security", href: "/security", label: "Security" },
+    { key: "support", href: "/support", label: "Support" },
   ];
 
   const navHtml = navItems
@@ -479,6 +479,51 @@ function renderLayout(opts: {
       max-inline-size: 70ch;
       margin: 0 0 1.5rem;
     }
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .catalog-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      margin-block-end: 1rem;
+    }
+    .catalog-search {
+      flex: 1 1 20rem;
+      max-inline-size: 28rem;
+      padding: 0.62rem 0.9rem;
+      font: inherit;
+      font-size: 0.95rem;
+      border: 1px solid var(--ink-muted);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .catalog-count {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+    .product-item[hidden] { display: none !important; }
+    details.matrix-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      display: inline-block;
+    }
+    details.matrix-details[open] summary { margin-block-end: 1rem; }
     .tablist-scroller {
       display: flex;
       overflow-x: auto;
@@ -828,15 +873,14 @@ function renderLayout(opts: {
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <div>PiStack Software · ${opts.canonicalPath === EXCEL_PATH || opts.canonicalPath === RENEWAL_PATH ? "" : "Verified B2B Workflow Plumbing · "}Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
+      <div>PiStack Software · Contact <a href="mailto:hello@pistacks.com">hello@pistacks.com</a></div>
       <div class="footer-links">
-        <a href="${directory}/mcp">MCP Registry</a>
-        <a href="/security">Security &amp; Verifiers</a>
+        <a href="${directory}/mcp">Developers &amp; API</a>
+        <a href="/security">Security</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/terms">Terms of Service</a>
-        <a href="${directory}/llms.txt">llms.txt</a>
         <a href="${directory}/sitemap.xml">Sitemap</a>
-        <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistacks.com">Flag broken link or doc issue — notifies PiStack engineering</button>
+        <button type="button" style="background:transparent;border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.55rem;font:inherit;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;" data-ops-report data-ops-rule="PISTACK_CATALOG_FEEDBACK" data-ops-detail="Visitor flagged catalog link or documentation issue on pistacks.com">Report broken link</button>
       </div>
     </div>
   </footer>
@@ -975,17 +1019,17 @@ function renderUpgradeLink(p: ProductEntry): string {
   return `<a class="btn-signal" href="${esc(p.checkoutUrl)}" data-ops-stage="upgrade_click" data-ops-context="pro:${esc(p.slug)}">${esc(ctaText)}</a>`;
 }
 
-function renderProductCard(p: ProductEntry, panel: string): string {
+function renderProductCard(p: ProductEntry): string {
   const upgradeBtn = renderUpgradeLink(p) || `<span class="price-note">${esc(p.pricingSummary)}</span>`;
+  const searchTerms = `${p.name} ${p.railLabel} ${p.summary} ${p.pricingSummary}`.toLowerCase();
 
-  return `<article class="product-item" id="product-${esc(p.slug)}${panel === "all" ? "" : "-" + esc(panel)}">
+  return `<article class="product-item" id="product-${esc(p.slug)}" data-rail="${esc(p.rail)}" data-search="${esc(searchTerms)}">
     <div>
       <div class="product-head">
         <h3><a href="/products/${esc(p.slug)}">${esc(p.name)}</a></h3>
         <span class="status-pill">${esc(p.status)}</span>
       </div>
       <p class="product-summary">${esc(p.summary)}</p>
-      <div class="verifier-box">${p.rail === "workbenches" ? "" : "<strong>Verifier guarantee:</strong> "}${esc(p.verifierDetail)}</div>
     </div>
     <div class="product-actions">
       <a class="btn-primary" href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.actionLabel)}</a>
@@ -1023,7 +1067,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean, polarChecko
       </div>
       <aside class="sample-proof">
         <h2>Sample dashboard</h2>
-        <p>In this fictional example, a $789.45 sale falls in October and a $189.45 return (RET-2026-041) reduces November sales.</p>
+        <p>In this sample workbook, an October sale ($789.45) and a November return (RET-2026-041, -$189.45) roll cleanly into monthly net sales.</p>
         <dl>
           <dt>October 2026</dt><dd>$2,039.45</dd>
           <dt>November 2026</dt><dd>$2,606.05</dd>
@@ -1052,7 +1096,7 @@ function renderExcelService(origin: string, checkoutReturn: boolean, polarChecko
         <article class="arch-step">
           <h3>How we verify it</h3>
           <p>We check every row and independently verify monthly and group totals to the cent.</p>
-          <p>We refresh twice to confirm a test sale counts only once, then remove it.</p>
+          <p>Drop next month's rows into the table and refresh—totals update automatically without duplicate counting.</p>
         </article>
       </div>
       <p>We work from one export without accessing your production database. The price excludes live ERP connections, combining files and tax or accounting advice.</p>
@@ -1084,7 +1128,7 @@ function renderRenewalService(origin: string, checkoutReturn: boolean, polarChec
       </div>
       <aside class="sample-proof">
         <h2>Sample audit</h2>
-        <p>In this fictional example, four of five contracts show missed charges totaling $1,725 a month.</p>
+        <p>In this sample 5-contract audit, four contracts show missed charges totaling $1,725 a month.</p>
         <dl>
           <dt>Annual contract value</dt><dd>$119,700</dd>
           <dt>Annualized billing</dt><dd>$99,000</dd>
@@ -1128,37 +1172,15 @@ function renderRenewalService(origin: string, checkoutReturn: boolean, polarChec
 
 function renderHomePage(origin: string, showAuditInstructions: boolean): string {
   const tabs: Array<{ id: string; label: string; filter: ProductEntry["rail"] | "all" }> = [
-    { id: "all", label: `All Utilities (${PRODUCTS.length})`, filter: "all" },
-    {
-      id: "workbenches",
-      label: "Conversational Verified Workbenches",
-      filter: "workbenches",
-    },
-    {
-      id: "finance",
-      label: "EU Compliance, DPP & AP Recon",
-      filter: "finance",
-    },
-    {
-      id: "agents",
-      label: "AI Agent & MCP Readiness",
-      filter: "agents",
-    },
-    {
-      id: "monday",
-      label: "monday.com & Shopify",
-      filter: "monday",
-    },
-    {
-      id: "atlassian",
-      label: "Atlassian Forge (Zero-Egress)",
-      filter: "atlassian",
-    },
-    {
-      id: "apify",
-      label: "Apify 256 MB Data Pipelines",
-      filter: "apify",
-    },
+    { id: "all", label: `All Live Tools (${PUBLIC_PRODUCTS.length})`, filter: "all" },
+    { id: "workbenches", label: "Finance, Deal & AP", filter: "workbenches" },
+    { id: "finance", label: "EU & UK Compliance", filter: "finance" },
+    { id: "construction", label: "Construction, CRE & Payroll", filter: "construction" },
+    { id: "radar", label: "Sales, Territory & Commerce", filter: "radar" },
+    { id: "monday", label: "monday.com & Shopify", filter: "monday" },
+    { id: "agents", label: "Spreadsheet & AI Readiness", filter: "agents" },
+    { id: "atlassian", label: "Atlassian Cloud", filter: "atlassian" },
+    { id: "apify", label: "Data Extractors", filter: "apify" },
   ];
 
   const tabButtons = tabs
@@ -1168,21 +1190,16 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
     )
     .join("");
 
-  const tabPanels = tabs
-    .map((t, idx) => {
-      const subset = t.filter === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.rail === t.filter);
-      const hiddenAttr = idx === 0 ? "" : ' hidden="until-found"';
-      return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${hiddenAttr}>
-        <div class="panel-grid">
-          ${subset.map(p => renderProductCard(p, t.filter)).join("")}
-        </div>
-      </div>`;
-    })
-    .join("");
+  const singleGridHtml = `<div role="tabpanel" id="panel-catalog" aria-labelledby="tab-all">
+    <div class="panel-grid" id="catalog-grid">
+      ${PUBLIC_PRODUCTS.map((p) => renderProductCard(p)).join("")}
+    </div>
+    <p id="catalog-empty" role="status" hidden style="margin-top:1rem;color:var(--ink-secondary);">No tools matched your search. <button type="button" id="catalog-reset" class="btn-secondary">Show all ${PUBLIC_PRODUCTS.length} tools</button></p>
+  </div>`;
 
-  const tableRows = PRODUCTS.map(
+  const tableRows = PUBLIC_PRODUCTS.map(
     (p) => `<tr>
-      <th scope="row"><a href="${p.privatePreview ? `/products/${esc(p.slug)}` : esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.name)}</a></th>
+      <th scope="row"><a href="${esc(p.primaryUrl)}"${homeAttribution(p.slug)}>${esc(p.name)}</a></th>
       <td>${esc(p.railLabel)}</td>
       <td>${esc(p.verifierDetail)}</td>
       <td>${esc(p.pricingSummary)}</td>
@@ -1192,45 +1209,52 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
   const mainHtml = `
     ${showAuditInstructions ? RENEWAL_INTAKE : ""}
     <section class="hero">
-      <h1>AI-compiled business workflow plumbing, verified deterministically before execution.</h1>
-      <p class="lead">PiStack builds self-serve B2B utilities for finance, operations, and engineering teams. You describe rules in plain English or drop unstructured invoices, battery packs, statements, and supplier feeds; an LLM compiles a typed schema or zero-eval AST, a deterministic verifier proves every calculation in a Before/After preview, and recurring jobs execute at near-zero runtime cost.</p>
-      <a href="#services">View fixed-price services ↓</a>
-      ${origin === HUB_ORIGIN ? ' · <a href="https://pistacks.com">B2B Sourcing Network</a>' : ""}
+      <h1>Business tools that check messy files before you pay, file, or ship.</h1>
+      <p class="lead">Drop an invoice, contract, bid sheet, or compliance export to catch errors in seconds. Every tool works in your browser with a 1-click sample—no sales call or account required.</p>
+      <div class="hero-links">
+        <a class="btn-primary" href="#catalog">Browse all ${PUBLIC_PRODUCTS.length} tools ↓</a>
+        <a href="#services">Done-for-you audits &amp; setups</a>
+        ${origin === HUB_ORIGIN ? '<a href="https://pistacks.com">B2B Sourcing Network</a>' : ""}
+      </div>
       <div class="validator-strip" aria-labelledby="validator-strip-heading">
         <div class="validator-strip-head">
-          <h2 id="validator-strip-heading">Run a Free Live Validator in 1 Click</h2>
-          <p class="validator-strip-sub">${LIVE_VALIDATORS.length} free validators · No signup required</p>
+          <h2 id="validator-strip-heading">Try a Popular Free Checker in 1 Click</h2>
+          <p class="validator-strip-sub">${LIVE_VALIDATORS.length} popular checkers · No signup required</p>
         </div>
         ${renderLiveValidatorGrid("hub")}
       </div>
       <div class="arch-strip">
         <div class="arch-step">
-          <h2>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
-            Plain-English &amp; Messy File Intake
-          </h2>
-          <p>Drop Stripe/Shopify JSON, Tally or Xero ledgers, client tax PDFs, or plain-English Jira and monday.com rules without hand-writing expressions or column mappings.</p>
+          <h2>1. Upload your existing file</h2>
+          <p>Drop supplier PDFs, CSVs, pay apps, or compliance exports with zero formatting prep.</p>
         </div>
         <div class="arch-step">
-          <h2>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
-            Deterministic Verifier &amp; Dry-Run Diff
-          </h2>
-          <p>Every compiled rule or document passes hard checksums (EN 16931 Schematron, Mod-97 IBAN, Mod-36 GSTIN, integer-cent balance passes, or strict JQL/Expression evaluators) before committing.</p>
+          <h2>2. Check rules &amp; totals</h2>
+          <p>Verify statutory rules, tax IDs, contract terms, and line-item math in seconds.</p>
         </div>
         <div class="arch-step">
-          <h2>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
-            Zero-Eval, Zero-Token Recurring Runs
-          </h2>
-          <p>Once approved, compiled ASTs and catalog normalizers run deterministically in under 50ms inside Cloudflare Workers, Atlassian Forge, or 256 MB Apify containers.</p>
+          <h2>3. Export clean results</h2>
+          <p>Try a 1-click sample free, then export Excel workbooks, dispute packets, or XML filings.</p>
         </div>
       </div>
     </section>
 
+    <section class="block" id="catalog">
+      <h2>Find the Right Tool</h2>
+      <p class="section-intro">Filter ${PUBLIC_PRODUCTS.length} self-serve tools by job, or search by keyword below.</p>
+      <div class="catalog-controls">
+        <input type="search" id="catalog-search" class="catalog-search" aria-label="Search PiStack tools" placeholder="Search by job (e.g. roof quote, OSHA, Shopify PO, payroll, e-invoice)…">
+        <p class="catalog-count" id="catalog-count" aria-live="polite">Showing ${PUBLIC_PRODUCTS.length} tools</p>
+      </div>
+      <div class="tablist-scroller" role="tablist" aria-label="Filter PiStack tools by category">
+        ${tabButtons}
+      </div>
+      ${singleGridHtml}
+    </section>
+
     <section class="block" id="services" aria-labelledby="services-heading">
-      <h2 id="services-heading">Done-For-You Implementations &amp; Audits</h2>
-      <p class="section-intro">All three services passed our quality checks. Pay by Wise B2B invoice after approving the scope. Allow 24 hours for dashboards after complete intake and 48 hours for setup and audits after we receive your files. We work by email. No calls required.</p>
+      <h2 id="services-heading">Done-For-You Audits &amp; Setups</h2>
+      <p class="section-intro">Prefer us to run the audit or build the workbook for you? Request a free redacted scope by email—you pay only after approving the scope.</p>
       <div class="services">
         <article class="service">
           <h3>Interactive Excel Sales Dashboard</h3>
@@ -1254,59 +1278,68 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
       </div>
     </section>
 
-    <section class="block" id="catalog">
-      <h2>Product Suite</h2>
-      <p class="section-intro">Browse ${PRODUCTS.length} utilities by platform or connect to <a href="/mcp">${MCP_SERVERS.length} servers in the Official MCP Registry</a>.</p>
-      <div class="tablist-scroller" role="tablist" aria-label="Filter PiStack utilities by workflow platform">
-        ${tabButtons}
-      </div>
-      ${tabPanels}
-    </section>
-
     <section class="block" id="comparison">
-      <h2>Verifier &amp; Pricing Reference Matrix</h2>
-      <p class="section-intro">Compare checks, platforms and pricing across the full PiStack catalog.</p>
-      <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper">
-        <table class="matrix">
-          <caption id="matrix-caption">PiStack B2B Workflow Utilities — Checks &amp; Pricing</caption>
-          <thead>
-            <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Platform Rail</th>
-              <th scope="col">Checks</th>
-              <th scope="col">Pricing</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${tableRows}
-          </tbody>
-        </table>
-      </div>
+      <details class="matrix-details">
+        <summary>Compare all ${PUBLIC_PRODUCTS.length} tools &amp; pricing in one table</summary>
+        <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper">
+          <table class="matrix">
+            <caption id="matrix-caption">PiStack Business Tools — What Each Checks &amp; Pricing</caption>
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Category</th>
+                <th scope="col">What It Checks</th>
+                <th scope="col">Pricing</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
 
     <script>
       (() => {
         const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-        const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+        const cards = Array.from(document.querySelectorAll('#catalog-grid .product-item'));
+        const panel = document.getElementById('panel-catalog');
+        const searchInput = document.getElementById('catalog-search');
+        const countEl = document.getElementById('catalog-count');
+        const emptyEl = document.getElementById('catalog-empty');
+        const resetBtn = document.getElementById('catalog-reset');
+        let activeFilter = 'all';
+
+        function applyFilters() {
+          const q = (searchInput?.value || '').trim().toLowerCase();
+          let shown = 0;
+          for (const card of cards) {
+            const railOk = activeFilter === 'all' || card.dataset.rail === activeFilter;
+            const queryOk = !q || (card.dataset.search || '').includes(q);
+            const visible = railOk && queryOk;
+            card.hidden = !visible;
+            if (visible) shown++;
+          }
+          if (countEl) countEl.textContent = 'Showing ' + shown + (shown === 1 ? ' tool' : ' tools');
+          if (emptyEl) emptyEl.hidden = shown > 0;
+        }
+
         function selectTab(nextTab, moveFocus) {
+          activeFilter = nextTab.dataset.tab || 'all';
           for (const t of tabs) {
             const active = t === nextTab;
             t.setAttribute('aria-selected', active ? 'true' : 'false');
             t.tabIndex = active ? 0 : -1;
           }
-          for (const p of panels) {
-            const match = p.id === 'panel-' + nextTab.dataset.tab;
-            if (match) {
-              p.removeAttribute('hidden');
-            } else {
-              p.setAttribute('hidden', 'until-found');
-            }
-          }
+          if (panel) panel.setAttribute('aria-labelledby', nextTab.id);
+          applyFilters();
           if (moveFocus) {
             nextTab.focus();
             nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           }
         }
+
         tabs.forEach((tab, idx) => {
           tab.addEventListener('click', () => selectTab(tab, false));
           tab.addEventListener('keydown', (e) => {
@@ -1324,11 +1357,11 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
             }
           });
         });
-        panels.forEach((panel) => {
-          panel.addEventListener('beforematch', () => {
-            const owner = document.getElementById(panel.getAttribute('aria-labelledby'));
-            if (owner) selectTab(owner, false);
-          });
+
+        searchInput?.addEventListener('input', applyFilters);
+        resetBtn?.addEventListener('click', () => {
+          if (searchInput) searchInput.value = '';
+          selectTab(tabs[0], false);
         });
       })();
     </script>
@@ -1344,12 +1377,12 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
         logo: `${origin}/logo.png`,
         email: "hello@pistacks.com",
         description:
-          "Self-serve B2B AI-compiled and deterministically verified workflow utilities across EU DORA, EU E-Invoicing, AP Reconciliation, monday.com, Shopify, Atlassian Forge, and Apify.",
+          "Self-serve business verification and compliance tools across finance, AP reconciliation, EU compliance, construction, commercial real estate, payroll, monday.com, Shopify, and Atlassian Cloud.",
       },
       {
         "@type": "ItemList",
-        name: "PiStack B2B Workflow Utilities",
-        itemListElement: PRODUCTS.map((p, i) => ({
+        name: "PiStack Business Software Directory",
+        itemListElement: PUBLIC_PRODUCTS.map((p, i) => ({
           "@type": "ListItem",
           position: i + 1,
           name: p.name,
@@ -1361,9 +1394,9 @@ function renderHomePage(origin: string, showAuditInstructions: boolean): string 
   };
 
   return renderLayout({
-    title: "PiStack — AI-Compiled, Deterministically Verified B2B Workflow Utilities",
+    title: "PiStack — Focused Business Tools for Invoices, Contracts & Compliance",
     description:
-      "Self-serve B2B workflow plumbing utilities for EU DORA (ClearDORA), EN 16931 EU E-Invoicing, Regulation (EU) 2023/1542 Battery Passports (ClearDPP), EU CBAM, 5-pass AP Supplier Reconciliation, monday.com, Shopify, Atlassian Forge, and 256 MB Apify data pipelines.",
+      "Try self-serve business tools for invoice matching, EU e-invoicing & battery passports, construction bids & payroll, territory lead radars, monday.com, Shopify, and Atlassian Cloud.",
     canonicalPath: "/",
     currentNav: "home",
     origin,
@@ -1379,18 +1412,18 @@ function renderProductPage(product: ProductEntry, origin: string): string {
     : "";
   const upgradeBtn = renderUpgradeLink(product);
   const mcpSection = product.mcpUrl
-    ? `<h2>Streamable HTTP MCP Endpoint</h2>
-       <p>Connect Claude, Cursor, Windsurf, or automated agents directly to ${esc(product.name)} via <code>${esc(product.mcpUrl)}</code> (see the full <a href="/mcp">PiStack MCP Registry</a>).</p>`
+    ? `<h2>Developer &amp; MCP API Endpoint</h2>
+       <p>Connect automated workflows or MCP clients directly to ${esc(product.name)} via <code>${esc(product.mcpUrl)}</code> (see <a href="/mcp">Developers &amp; API</a>).</p>`
     : "";
 
   const mainHtml = `<div class="prose">
-    <p class="breadcrumb"><a href="/">← Back to PiStack Workflow Suite</a> · ${esc(product.railLabel)}</p>
+    <p class="breadcrumb"><a href="/">← Back to All PiStack Tools</a> · ${esc(product.railLabel)}</p>
     <div class="product-head">
       <h1>${esc(product.name)}</h1>
       <span class="status-pill">${esc(product.status)}</span>
     </div>
     <p class="lead" style="margin-block: 0.75rem 1rem;">${esc(product.summary)}</p>
-    <div class="verifier-box">${product.rail === "workbenches" ? "" : "<strong>Deterministic verifier guarantee:</strong> "}${esc(product.verifierDetail)}</div>
+    <div class="verifier-box"><strong>What it checks:</strong> ${esc(product.verifierDetail)}</div>
     <div class="product-detail-actions">
       ${product.privatePreview
         ? '<a class="btn-primary" href="/support">Ask about availability</a>'
@@ -1399,7 +1432,7 @@ function renderProductPage(product: ProductEntry, origin: string): string {
       ${renderClawHubLink(product)}
       ${upgradeBtn}
     </div>
-    <h2>Pricing &amp; Allowance</h2>
+    <h2>Pricing</h2>
     <p><strong>${esc(product.pricingSummary)}</strong></p>
     ${mcpSection}
   </div>`;
@@ -1420,7 +1453,7 @@ function renderProductPage(product: ProductEntry, origin: string): string {
   };
 
   return renderLayout({
-    title: `${product.name} — ${product.rail === "workbenches" ? "Workbench" : "Deterministic Verifier"} & Pricing | PiStack`,
+    title: `${product.name} — Features & Pricing | PiStack`,
     description: `${product.summary} ${product.verifierDetail}`,
     canonicalPath: `/products/${product.slug}`,
     currentNav: "home",

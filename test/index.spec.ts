@@ -123,9 +123,9 @@ describe("pistacks.com Worker Suite Hub", () => {
     const html = await res.text();
     expect(html).toContain('<link rel="canonical" href="https://hub.pistacks.com/">');
     expect(html).toContain('href="https://pistacks.com">B2B Sourcing Network');
-    expect(html).toContain("AI-compiled business workflow plumbing");
+    expect(html).toContain("Business tools that check messy files");
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('hidden="until-found"');
+    expect(html).toContain('id="catalog-search"');
     expect(html).toContain("ClearInvoice EU");
     expect(html).toContain("ClearRecon");
     expect(html).toContain("ClearCBAM");
@@ -137,11 +137,11 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(html).toContain("https://buy.polar.sh/polar_cl_1fmaBRsouwWWV63Cnj7PH6WjH7gncyPkGtsPM1SE7ps");
     expect(html).toContain("ClearApprove for monday.com");
     expect(html).toContain("Submitted to monday.com Marketplace");
-    expect(html).toContain("All Utilities (42)");
+    expect(html).toContain("All Live Tools (46)");
     expect(html).toContain("Prop 65 Watch");
     expect(html).toContain("https://prop65watch.pistacks.com");
     expect(html).toContain("ClearDORA Pro $149/mo");
-    expect(html).toContain("Run a Free Live Validator in 1 Click");
+    expect(html).toContain("Try a Popular Free Checker in 1 Click");
     expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
     expect(html).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
     expect(html).toContain("https://clearcbam.pistacks.com/cn-7318-fasteners-cbam-calculator");
@@ -484,7 +484,7 @@ describe("pistacks.com Worker Suite Hub", () => {
         expect(html).toContain("io.github.nsangwan/cleardora");
         expect(html).toContain("https://cleardora.pistacks.com/mcp");
         expect(html).toContain("io.github.nsangwan/clearsheet-mcp");
-        expect(html).toContain("9 deterministic verification");
+        expect(html).toContain("9 Registry-published verification");
       }
       if (path === "/terms") {
         expect(html).toContain("Lifetime Licenses (100% Deterministic Products Only)");
@@ -504,7 +504,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       ["ClearDraw", "cleardraw", "$149/month for up to 12 draws"],
       ["ClearFiduciary", "clearfiduciary", "$29/file"],
       ["ClearRoof", "clearroof", "$19 homeowner · $49/mo PM"],
-      ["ClearInvoice EU", "clearinvoice", "Free 25/mo · Pro $49/mo"],
+      ["ClearInvoice EU", "clearinvoice", "Free 3 exports · $19 Pack · Pro $49/mo"],
       ["ClearBid", "clearbid", "$29 Single-Kitchen Audit Pack · $49/mo Starter · $119/mo Firm"],
       ["ClearPO", "clearpo", "$19 5-Shipment Pack · $29/mo Ops · $79/mo Agency"],
       ["ClearLevel", "clearlevel", "$29 Single · $79 3-Pack · $49/mo Solo · $149/mo Team"],
@@ -589,7 +589,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(llmsText).toContain("mailto:hello@pistacks.com");
     expect(llmsText).toContain("ClearDPP");
     expect(llmsText).toContain("io.github.nsangwan/clearsheet-mcp");
-    expect(llmsText).toContain("Product Directory (42)");
+    expect(llmsText).toContain("Product Directory (51)");
     expect(llmsText).toContain("cleardeal.pistacks.com/mcp");
     expect(llmsText).toContain("cleardeduct.pistacks.com/mcp");
     expect(llmsText).toContain("https://prop65watch.pistacks.com");
@@ -612,7 +612,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/cleardora</loc>");
     expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/clearsheet-mcp</loc>");
     expect(sitemapText).toContain("<loc>https://hub.pistacks.com/products/prop65watch</loc>");
-    expect(new Set(sitemapText.match(/<loc>https:\/\/hub\.pistacks\.com\/products\/[^<]+/g)).size).toBe(42);
+    expect(new Set(sitemapText.match(/<loc>https:\/\/hub\.pistacks\.com\/products\/[^<]+/g)).size).toBe(51);
 
     const keyRes = await SELF.fetch("https://hub.pistacks.com/7f4e9a2c1b8d4e6f9a0c3b5d7e1f2a4c.txt");
     expect(keyRes.status).toBe(200);
@@ -648,7 +648,7 @@ describe("pistacks.com Worker Suite Hub", () => {
         "check_credit_balance",
       ],
     }));
-    expect(json.count).toBe(42);
+    expect(json.count).toBe(51);
     expect(json.products.some((p) => p.slug === "prop65watch")).toBe(true);
     expect(json.products.some((p) => p.slug === "cleardpp" && p.mcpUrl === "https://cleardpp.pistacks.com/mcp")).toBe(true);
     expect(json.mcp_servers).toHaveLength(9);
@@ -660,7 +660,7 @@ describe("pistacks.com Worker Suite Hub", () => {
     const html = await res.text();
     expect(html).toContain("ClearDPP");
     expect(html).toContain("2023/1542");
-    expect(html).toContain("26-rule deterministic verifier");
+    expect(html).toContain("26-rule Regulation (EU) 2023/1542 check");
     expect(html).toContain("https://cleardpp.pistacks.com/eu-battery-passport-qr-checker");
     expect(html).toContain("https://cleardpp.pistacks.com/mcp");
     expect(html).toContain("https://cleardpp.pistacks.com/pricing");
@@ -684,7 +684,7 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(html).toContain("verified Atlassian Marketplace Partner");
       expect(html).toContain("Runs on Atlassian");
       expect(html).toContain("$0.20 / user / month");
-      expect(html).toContain("More deterministic tools by PiStack");
+      expect(html).toContain("More tools by PiStack");
       expect(html).toContain('href="https://hub.pistacks.com/">');
       expect(html).toContain('href="https://hub.pistacks.com/mcp">');
       expect(html).toContain("https://clearinvoice.pistacks.com/stripe-to-xrechnung");
@@ -700,7 +700,7 @@ describe("pistacks.com Worker Suite Hub", () => {
         const r = await SELF.fetch(`https://${host}${sub}`, { redirect: "manual" });
         expect(r.status).toBe(200);
         if (sub === "/privacy" || sub === "/eula") {
-          expect(await r.text()).not.toContain("More deterministic tools by PiStack");
+          expect(await r.text()).not.toContain("More tools by PiStack");
         }
       }
     }

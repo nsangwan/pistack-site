@@ -14,7 +14,7 @@ it("offers the one-time build, sample and free scope check with explicit limits"
   for (const text of [
     "24 hours of receiving your file and agreed reporting rules", "10,000 rows", "single currency", "quantity × unit price",
     "excludes live ERP connections", "combining files", "tax or accounting advice",
-    "without accessing your production database", "fictional example", sample,
+    "without accessing your production database", "sample workbook", sample,
     "$2,039.45", "$2,606.05", "$4,645.50", "RET-2026-041",
   ]) expect(html).toContain(text);
   expect(html).not.toContain("invoice or reference number");

@@ -13,7 +13,7 @@ it("offers a fixed-price audit, redacted scope check and synthetic proof", async
   const html = await response.text();
   for (const text of [
     "within 48 hours of receiving the contracts and matching billing records", "delete your files", "or guarantee recovery",
-    "fictional example", "$399", "$20,700", "$1,725", "$2,400",
+    "sample 5-contract audit", "$399", "$20,700", "$1,725", "$2,400",
     "How to protect customer data", "Remove customer names, emails and bank details",
     `download href="${sample}"`,
   ]) expect(html).toContain(text);

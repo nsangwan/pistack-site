@@ -72,7 +72,7 @@ const offers = {
   "excel-sales-dashboard": {
     name: "Excel Sales Dashboard",
     price: 299,
-    deliverable: "verified Excel workbook",
+    deliverable: "refreshable Excel workbook",
     turnaround: "24 hours",
   },
 };
@@ -136,7 +136,6 @@ function validate(data: unknown) {
     billingSystemOrSource: billingSystemOrSource.trim(), notes: notes.trim() } as const;
 }
 
-// Match outbound listing offers, not buyers mentioning a directory or sharing a URL.
 function isDirectoryPitch(data: NonNullable<ReturnType<typeof validate>>) {
   const text = [data.company, data.billingSystemOrSource, data.notes].join(" ");
   return data.email.toLowerCase() === "ryan@submiapp.com" ||
@@ -144,7 +143,6 @@ function isDirectoryPitch(data: NonNullable<ReturnType<typeof validate>>) {
     /\b(?:we|i)\s+(?:can |will )?(?:offer|provide)\b.{0,60}\bdirectory submissions?\b/is.test(text);
 }
 
-// Best effort per Worker isolate. Cap the number of tracked clients.
 const failures = new Map<string, { count: number; until: number }>();
 function invalid(request: Request, status: number, error: string) {
   const ip = request.headers.get("CF-Connecting-IP");
@@ -205,7 +203,6 @@ export async function serviceIntake(request: Request, env: Pick<Env, "INTAKE_EMA
       });
       delivered = true;
     } catch {
-      // Keep the draft usable without logging the buyer’s details or the provider error.
       console.warn("Service intake email failed", referenceId);
     }
   }
@@ -254,7 +251,7 @@ export function renderIntake(service: Service, polarCheckoutUrl: string | null =
       <form id="scope-intake" action="${intakePath}" method="post" aria-label="Service request" tabindex="-1">
         <input type="hidden" name="service" value="${service}">
         <input type="hidden" name="requestType" value="free_scope_check">
-        <label hidden>Leave blank<input name="company_website" tabindex="-1" autocomplete="off"></label>
+        <div hidden aria-hidden="true"><input name="company_website" tabindex="-1" autocomplete="off" aria-label="Company website"></div>
         <div class="intake-modes wide" role="group" aria-label="Request type">
           <button type="button" data-mode="free_scope_check" aria-pressed="true">Free scope check</button>
           <button type="button" data-mode="fixed_invoice" aria-pressed="false" data-ops-stage="upgrade_click" data-ops-context="${service}:invoice_mode">Fixed $${price} Wise invoice</button>
@@ -262,11 +259,11 @@ export function renderIntake(service: Service, polarCheckoutUrl: string | null =
         <p class="wide">Start with your work email. No files, login credentials or upfront payment are required.</p>
         <p class="wide" data-scope-info>Within 24 hours, we’ll email a redacted scope for review. We’ll send the <strong>$${price} Wise B2B invoice</strong> only after you approve the scope. Delivery of the ${deliverable} is within ${turnaround} of complete intake.</p>
         <p class="wide" data-invoice-info hidden>Request the <strong>$${price} Wise B2B invoice</strong> (USD, GBP or EUR) if you’ve already approved the scope. Delivery is within ${turnaround} of complete intake.</p>
-        <label>Work email<input type="email" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+        <label>Work email<input type="email" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@company.com" required></label>
         <label>One-line note (optional)<input name="notes" maxlength="3000"
-          placeholder="${service === "billing-leakage-audit" ? "We use Stripe" : "Sales by region in Excel"}"></label>
+          placeholder="${service === "billing-leakage-audit" ? "e.g. 4 enterprise contracts billed in Stripe" : "e.g. Monthly sales by region & product in Excel"}"></label>
         <fieldset class="currency-group wide">
-          <legend>Wise B2B invoice currency</legend>
+          <legend>Preferred invoice currency</legend>
           <div class="currency-options">${currencyOptions}</div>
         </fieldset>
         <button class="btn-signal wide" type="submit">Get my free scope</button>
@@ -360,7 +357,7 @@ export function renderIntake(service: Service, polarCheckoutUrl: string | null =
           }
           const draft = new URL(data.mailtoHref);
           result.querySelector('h2').textContent = data.delivered
-            ? 'Request sent' : 'Send your summary · ' + data.referenceId;
+            ? 'Request sent — check your inbox within 24 hours' : 'Send your summary · ' + data.referenceId;
           gmail.textContent = data.delivered ? 'Follow up in Gmail' : 'Open Gmail draft';
           result.querySelector('p').textContent = data.nextSteps;
           summary.value = draft.searchParams.get('body');
@@ -378,7 +375,6 @@ export function renderIntake(service: Service, polarCheckoutUrl: string | null =
           submit.textContent = buttonLabel();
         }
       });
-      // The invoice link is rendered below this script. Leave tracking to beacon.js.
       document.addEventListener('click', event => {
         const link = event.target.closest('a[href="#scope-intake"]');
         if (!link || event.defaultPrevented || event.button !== 0 ||
