@@ -5,7 +5,7 @@ import worker from "../src/index";
 
 const endpoint = "https://pistacks.com/api/v1/service-intake";
 const payload = {
-  service: "billing-leakage-audit", requestType: "free_scope_check",
+  service: "excel-sales-dashboard", requestType: "free_scope_check",
   company: "Demo & Co", email: "buyer+test@example.com", billingSystemOrSource: "Stripe",
   notes: "A & B\n3 contracts",
 };
@@ -33,7 +33,6 @@ it("prepares a deterministic reference and an encoded draft without caching cont
 });
 
 it.each([
-  ["billing-leakage-audit", "$399"],
   ["excel-sales-dashboard", "$299"],
 ])("keeps the %s email fallback aligned with the selected request", async (service, price) => {
   const html = await (await SELF.fetch(`https://pistacks.com/services/${service}`)).text();
@@ -56,7 +55,7 @@ it("sends the validated request to Nitin with a safe reply address", async () =>
   expect(data).toMatchObject({ ok: true, delivered: true, nextSteps: expect.stringContaining("24 hours") });
   expect(send).toHaveBeenCalledExactlyOnceWith({
     from: "intake@pistacks.com", to: "nitin.sngwn@gmail.com", replyTo: payload.email,
-    subject: "ClearRenewal — Free scope check — " + data.referenceId,
+    subject: "Excel Sales Dashboard — Free scope check — " + data.referenceId,
     text: new URL(data.mailtoHref).searchParams.get("body"),
     html: expect.stringContaining("&lt;b&gt;test&lt;/b&gt;"),
   });
@@ -100,7 +99,7 @@ it.each(["rejected send", "missing binding"])("keeps the draft and reports only 
 });
 
 it("rejects malformed and invalid input", async () => {
-  const bad = [{ email: "bad" }, { email: "a@example.com\r\nBcc: b@example.com" }, { email: "a@example.com\n" }, { company: [] }, { requestType: "invalid" }, { service: "other" },
+  const bad = [{ email: "bad" }, { email: "a@example.com\r\nBcc: b@example.com" }, { email: "a@example.com\n" }, { company: [] }, { requestType: "invalid" }, { service: "other" }, { service: "billing-leakage-audit" },
     { notes: "x".repeat(3001) }, { billingSystemOrSource: [] }, { notes: "\ud800" }];
   for (const body of ["{", "null", ...bad.map(change => JSON.stringify({ ...payload, ...change }))]) {
     expect((await SELF.fetch(post(body))).status).toBe(400);
@@ -213,7 +212,7 @@ it.each([
   expect(html).toContain(price + " · Direct B2B invoice");
 });
 
-it.each(["billing-leakage-audit", "excel-sales-dashboard"])("keeps Polar checkout off the entire %s page", async slug => {
+it.each(["excel-sales-dashboard"])("keeps Polar checkout off the entire %s page", async slug => {
   const response = await SELF.fetch("https://pistacks.com/services/" + slug);
   expect(response.status).toBe(200);
   expect(await response.text()).not.toMatch(/buy\.polar\.sh/i);
@@ -267,7 +266,7 @@ it.each([
   }
 });
 
-it.each(["billing-leakage-audit", "excel-sales-dashboard"])("accepts email alone and directory buyers on %s", async service => {
+it.each(["excel-sales-dashboard"])("accepts email alone and directory buyers on %s", async service => {
   for (const extra of [{}, { notes: "Check Stripe revenue for our directory https://example.org", company_website: " " }]) {
     const send = vi.fn().mockResolvedValue({});
     const request = post(JSON.stringify({ service, email: payload.email, ...extra }));
@@ -285,7 +284,7 @@ it.each(["USD", "GBP", "EUR"] as const)("propagates %s invoice currency into dra
   const send = vi.fn().mockResolvedValue({ messageId: "test" });
   const env = { INTAKE_EMAIL: { send } } as unknown as Env;
   const req = post(JSON.stringify({
-    service: "billing-leakage-audit",
+    service: "excel-sales-dashboard",
     requestType: "fixed_invoice",
     currency,
     email: "vcfo@ukfirm.co.uk",
@@ -296,10 +295,10 @@ it.each(["USD", "GBP", "EUR"] as const)("propagates %s invoice currency into dra
   const data = await res.json<{ ok: boolean; currency: string; delivered: boolean; referenceId: string; mailtoHref: string }>();
   expect(data).toMatchObject({ ok: true, currency, delivered: true });
   const draft = new URL(data.mailtoHref);
-  expect(draft.searchParams.get("subject")).toBe(`ClearRenewal — Fixed $399 B2B invoice (${currency}) — ${data.referenceId}`);
+  expect(draft.searchParams.get("subject")).toBe(`Excel Sales Dashboard — Fixed $299 B2B invoice (${currency}) — ${data.referenceId}`);
   expect(draft.searchParams.get("body")).toContain(`Invoice currency: ${currency}`);
   expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    subject: `ClearRenewal — Fixed $399 B2B invoice (${currency}) — ${data.referenceId}`,
+    subject: `Excel Sales Dashboard — Fixed $299 B2B invoice (${currency}) — ${data.referenceId}`,
     text: expect.stringContaining(`Invoice currency: ${currency}`),
     html: expect.stringContaining(`Invoice currency: ${currency}`),
   }));
@@ -315,7 +314,6 @@ it("returns null Polar URLs from /api/v1/config when env vars are unset and allo
   expect(res.status).toBe(200);
   expect(res.headers.get("Cache-Control")).toBe("no-store");
   expect(await res.json()).toEqual({
-    polarAuditCheckoutUrl: null,
     polarDashboardCheckoutUrl: null,
     supportedCurrencies: ["USD", "GBP", "EUR"],
   });
@@ -327,15 +325,12 @@ it("returns null Polar URLs from /api/v1/config when env vars are unset and allo
 });
 
 it("validates Polar checkout URLs in /api/v1/config and rejects unsafe or non-Polar URLs", async () => {
-  const validAudit = "https://buy.polar.sh/polar_cl_audit123";
   const validDashboard = "https://polar.sh/pistack/checkout/dash456";
   const okRes = await worker.fetch(new Request("https://pistacks.com/api/v1/config"), {
-    POLAR_CHECKOUT_AUDIT_URL: `  ${validAudit}  `,
-    POLAR_CHECKOUT_DASHBOARD_URL: validDashboard,
+    POLAR_CHECKOUT_DASHBOARD_URL: `  ${validDashboard}  `,
   } as unknown as Env);
   expect(okRes.status).toBe(200);
   expect(await okRes.json()).toEqual({
-    polarAuditCheckoutUrl: validAudit,
     polarDashboardCheckoutUrl: validDashboard,
     supportedCurrencies: ["USD", "GBP", "EUR"],
   });
@@ -353,11 +348,9 @@ it("validates Polar checkout URLs in /api/v1/config and rejects unsafe or non-Po
   ];
   for (const bad of invalidUrls) {
     const res = await worker.fetch(new Request("https://pistacks.com/api/v1/config"), {
-      POLAR_CHECKOUT_AUDIT_URL: bad,
       POLAR_CHECKOUT_DASHBOARD_URL: bad,
     } as unknown as Env);
     expect(await res.json(), bad).toEqual({
-      polarAuditCheckoutUrl: null,
       polarDashboardCheckoutUrl: null,
       supportedCurrencies: ["USD", "GBP", "EUR"],
     });
@@ -365,7 +358,6 @@ it("validates Polar checkout URLs in /api/v1/config and rejects unsafe or non-Po
 });
 
 it.each([
-  ["billing-leakage-audit", "POLAR_CHECKOUT_AUDIT_URL", "https://buy.polar.sh/polar_cl_audit123", "$399"],
   ["excel-sales-dashboard", "POLAR_CHECKOUT_DASHBOARD_URL", "https://polar.sh/pistack/checkout/dash456", "$299"],
 ])("renders validated Polar card checkout on %s only when configured with a valid Polar URL", async (slug, envKey, validUrl, price) => {
   const withValid = await worker.fetch(

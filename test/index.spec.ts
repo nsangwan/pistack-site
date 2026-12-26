@@ -19,7 +19,6 @@ describe("pistacks.com Worker Suite Hub", () => {
 
   it.each([
     ["excel-sales-dashboard", "$299", "excel-sales-dashboard-sample.xlsx"],
-    ["billing-leakage-audit", "$399", "clearrenewal-leakage-audit-sample.xlsx"],
   ])("offers inline scoping, sample and invoicing on %s", async (slug, price, sample) => {
     for (const query of ["", "?checkout=success"]) {
       const html = await (await SELF.fetch(`https://pistacks.com/services/${slug}${query}`)).text();
@@ -164,13 +163,12 @@ describe("pistacks.com Worker Suite Hub", () => {
       expect(body).toContain("$329 / $649 / $1,089");
       expect(body).toContain("€299 / €599 / €999");
       expect(body).toContain("https://clearinvoice.pistacks.com/setup");
-      expect(body).toContain("ClearRenewal Revenue-Leakage Audit");
-      expect(body).toContain("$399");
-      expect(body).toContain("/services/billing-leakage-audit");
+      expect(body).toContain("/services/excel-sales-dashboard");
+      expect(body).not.toMatch(/clearrenewal|billing-leakage-audit|leakage audit/i);
     }
   });
 
-  it.each(["?source=polar&audit_paid=clearrenewal&ref=a%2Fb&ref=c+d", "?source=polar", "?audit_paid="])(
+  it.each(["?source=polar&ref=a%2Fb&ref=c+d", "?source=polar"])(
     "preserves legacy checkout returns on the apex for %s", async query => {
       const response = await SELF.fetch("https://pistacks.com/" + query, { redirect: "manual" });
       expect(response.status).toBe(302);
@@ -181,7 +179,7 @@ describe("pistacks.com Worker Suite Hub", () => {
 
   it.each(["preview.test", "pistacks.com.example", "unknown.pistacks.com.", "constructor", "__proto__"])(
     "rejects unrecognized host %s before routing", async host => {
-      for (const path of ["/", "/services/clearrenewal-audit", "/api/v1/service-intake", "/logo.png"]) {
+      for (const path of ["/", "/services/excel-sales-dashboard", "/api/v1/service-intake", "/logo.png"]) {
         const response = await worker.fetch(new Request(`https://${host}${path}`), {} as Env);
         expect(response.status).toBe(421);
       }
@@ -195,22 +193,6 @@ describe("pistacks.com Worker Suite Hub", () => {
     expect(await (await get("hub.pistacks.com..")).text()).toContain('rel="canonical" href="https://hub.pistacks.com/"');
     expect((await get("www.pistacks.com.")).headers.get("Location")).toBe("https://pistacks.com/");
     expect(await (await get("clearmark.pistacks.com.")).text()).toContain("Runs on Atlassian");
-  });
-
-  it("shows uncached audit instructions only on the ClearRenewal return", async () => {
-    const res = await SELF.fetch("https://hub.pistacks.com/?source=polar&audit_paid=clearrenewal");
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    const banner = (await res.text()).split('<section class="hero">')[0];
-    expect(banner).toContain('class="audit-confirmation"');
-    expect(banner).toContain("mailto:nitin@pistacks.com");
-    expect(banner).toContain("invoice or reference number");
-    expect(banner).toContain("1–5 redacted signed agreement PDFs");
-    expect(banner).toContain("subscription or invoice CSV");
-    expect(banner).toContain("48-hour clock");
-    for (const query of ["", "?audit_paid=other"]) {
-      const home = await SELF.fetch("https://hub.pistacks.com/" + query);
-      expect(await home.text()).not.toContain('class="audit-confirmation"');
-    }
   });
 
   const clearSheetCheckout = "https://buy.polar.sh/polar_cl_nQPtlPd2Yfnh5jXgud3w40IdkbroAqFWbrcL22pDYzD";
@@ -484,7 +466,7 @@ describe("pistacks.com Worker Suite Hub", () => {
         expect(html).toContain("io.github.nsangwan/cleardora");
         expect(html).toContain("https://cleardora.pistacks.com/mcp");
         expect(html).toContain("io.github.nsangwan/clearsheet-mcp");
-        expect(html).toContain("9 Registry-published verification");
+        expect(html).toContain("9 live Streamable HTTP servers in the Official MCP Registry");
       }
       if (path === "/terms") {
         expect(html).toContain("Lifetime Licenses (100% Deterministic Products Only)");

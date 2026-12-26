@@ -24,13 +24,11 @@ export function validatePolarCheckoutUrl(raw: unknown): string | null {
 }
 
 export interface ServiceConfigEnv {
-  POLAR_CHECKOUT_AUDIT_URL?: string;
   POLAR_CHECKOUT_DASHBOARD_URL?: string;
 }
 
 export function getServiceCheckoutConfig(env: ServiceConfigEnv) {
   return {
-    polarAuditCheckoutUrl: validatePolarCheckoutUrl(env.POLAR_CHECKOUT_AUDIT_URL),
     polarDashboardCheckoutUrl: validatePolarCheckoutUrl(env.POLAR_CHECKOUT_DASHBOARD_URL),
     supportedCurrencies: [...ALLOWED_CURRENCIES],
   };
@@ -63,12 +61,6 @@ export function serviceConfig(request: Request, env: ServiceConfigEnv): Response
 }
 
 const offers = {
-  "billing-leakage-audit": {
-    name: "ClearRenewal",
-    price: 399,
-    deliverable: "invoice-level workbook and remediation checklist",
-    turnaround: "48 hours",
-  },
   "excel-sales-dashboard": {
     name: "Excel Sales Dashboard",
     price: 299,
@@ -122,7 +114,7 @@ function validate(data: unknown) {
   if (!data || typeof data !== "object") return;
   const { service, requestType = "free_scope_check", currency = "USD", email, company = "", billingSystemOrSource = "", notes = "" } =
     data as Record<string, unknown>;
-  if (service !== "billing-leakage-audit" && service !== "excel-sales-dashboard") return;
+  if (service !== "excel-sales-dashboard") return;
   if (requestType !== "free_scope_check" && requestType !== "fixed_invoice") return;
   if (typeof currency !== "string" || !(ALLOWED_CURRENCIES as readonly string[]).includes(currency)) return;
   if (!validText(email, 254)) return;
@@ -261,7 +253,7 @@ export function renderIntake(service: Service, polarCheckoutUrl: string | null =
         <p class="wide" data-invoice-info hidden>Request the <strong>$${price} Wise B2B invoice</strong> (USD, GBP or EUR) if you’ve already approved the scope. Delivery is within ${turnaround} of complete intake.</p>
         <label>Work email<input type="email" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@company.com" required></label>
         <label>One-line note (optional)<input name="notes" maxlength="3000"
-          placeholder="${service === "billing-leakage-audit" ? "e.g. 4 enterprise contracts billed in Stripe" : "e.g. Monthly sales by region & product in Excel"}"></label>
+          placeholder="e.g. Monthly sales by region & product in Excel"></label>
         <fieldset class="currency-group wide">
           <legend>Preferred invoice currency</legend>
           <div class="currency-options">${currencyOptions}</div>
